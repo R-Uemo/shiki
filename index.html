@@ -5,525 +5,221 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Shiki - 買い物リスト</title>
   <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Shiki" />
   <meta name="theme-color" content="#fff1f2" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
 
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-
-  <!-- Google Fonts: Inter & Noto Sans JP -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- 見た目：tailwind.css は tools/build_css.py で作る（ネットから毎回読まない） -->
+  <link rel="stylesheet" href="css/tailwind.css" />
+  <link rel="stylesheet" href="css/app.css" />
 
   <!-- 設定固定HTML保存時に埋め込まれる設定領域 -->
   <script id="shiki-embedded-config" type="application/json">{}</script>
-
-  <style>
-    :root {
-      --bg-from: #fff5f7;
-      --bg-via: #ffffff;
-      --bg-to: #fdf2f8;
-      --accent: #e11d48;
-      --accent-end: #fb7185;
-      --accent-soft: #ffe4e6;
-      --accent-border: #fecdd3;
-      --accent-text: #be123c;
-    }
-
-    html, body {
-      margin: 0;
-      padding: 0;
-      min-height: 100%;
-      font-family: "Inter", "Noto Sans JP", -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif;
-      -webkit-tap-highlight-color: transparent;
-      overscroll-behavior-y: none;
-    }
-
-    body {
-      background: linear-gradient(155deg, var(--bg-from) 0%, var(--bg-via) 52%, var(--bg-to) 100%);
-      color: #1e293b;
-    }
-
-    /* 四季の浮遊モチーフアニメーション */
-    @keyframes shikiFloat {
-      0% {
-        transform: translate3d(0, -10vh, 0) rotate(0deg);
-        opacity: 0;
-      }
-      12% {
-        opacity: var(--p-opacity, 0.55);
-      }
-      85% {
-        opacity: var(--p-opacity, 0.55);
-      }
-      100% {
-        transform: translate3d(var(--p-drift, 32px), 108vh, 0) rotate(var(--p-rot, 240deg));
-        opacity: 0;
-      }
-    }
-
-    .shiki-particle {
-      position: fixed;
-      top: -8vh;
-      pointer-events: none;
-      user-select: none;
-      will-change: transform, opacity;
-      animation-name: shikiFloat;
-      animation-timing-function: linear;
-      animation-iteration-count: infinite;
-    }
-
-    /* アクセント連動ボタン */
-    .btn-accent {
-      background-color: var(--accent) !important;
-      color: #ffffff !important;
-    }
-    .btn-accent:hover {
-      filter: brightness(0.95);
-    }
-    .btn-accent:active {
-      transform: scale(0.985);
-    }
-
-    /* 選択中チップ・ボタン（Tailwind CDNの後注入スタイルに負けないよう明確に優先） */
-    .chip-active {
-      background-color: var(--accent) !important;
-      border-color: var(--accent) !important;
-      color: #ffffff !important;
-      font-weight: 700 !important;
-      box-shadow: 0 4px 12px -2px rgba(15, 23, 42, 0.16), 0 0 0 3px var(--accent-soft) !important;
-      transform: translateY(-1px);
-    }
-
-    .chip-inactive {
-      background-color: #ffffff;
-      border-color: #e2e8f0;
-      color: #475569;
-    }
-    .chip-inactive:hover {
-      background-color: #f8fafc;
-      border-color: #cbd5e1;
-    }
-
-    .nav-active {
-      color: var(--accent) !important;
-    }
-
-    /* 四季テーマ連動の入力フォーカス＆チェックボックス */
-    .shiki-field:focus {
-      outline: none;
-      border-color: var(--accent-border) !important;
-      box-shadow: 0 0 0 3px var(--accent-soft) !important;
-    }
-
-    .shiki-checkbox {
-      accent-color: var(--accent);
-    }
-
-    .shiki-accent-pill {
-      background-color: var(--accent-soft) !important;
-      border-color: var(--accent-border) !important;
-      color: var(--accent-text) !important;
-    }
-
-    /* スクロールバー抑制 */
-    .no-scrollbar::-webkit-scrollbar {
-      display: none;
-    }
-    .no-scrollbar {
-      -ms-overflow-style: none;
-      scrollbar-width: none;
-    }
-
-    /* Safe Area 対応 */
-    .pb-safe-nav {
-      padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
-    }
-    .bottom-nav-safe {
-      padding-bottom: env(safe-area-inset-bottom, 0px);
-    }
-  </style>
 </head>
+
 <body class="min-h-screen overflow-x-hidden antialiased selection:bg-rose-100 selection:text-rose-800">
   <!-- 四季の浮遊モチーフレイヤー -->
   <div id="floating-layer" class="fixed inset-0 pointer-events-none overflow-hidden z-0" aria-hidden="true"></div>
 
-  <!-- メインコンテナ -->
   <div class="relative z-10 max-w-lg mx-auto min-h-screen flex flex-col">
 
     <!-- ヘッダー -->
-    <header class="sticky top-0 z-30 backdrop-blur-md bg-white/75 border-b border-white/80 px-4 py-3">
+    <header class="sticky top-0 z-30 backdrop-blur-md bg-white/80 border-b border-white/80 px-4 py-2.5">
       <div class="flex items-center justify-between gap-2">
-        <!-- 左上ロゴ（3回タップで管理モーダルを起動） -->
-        <button
-          id="logo-trigger"
-          type="button"
-          class="flex items-center gap-2.5 text-left rounded-2xl px-1.5 py-1 -ml-1.5 active:scale-95 transition-transform focus:outline-none"
-          aria-label="Shiki"
-        >
-          <div id="logo-mark" class="w-10 h-10 rounded-[13px] flex items-center justify-center shadow-md ring-1 ring-black/5 overflow-hidden shrink-0" style="background: linear-gradient(145deg, var(--accent), var(--accent-end));">
-            <svg class="w-7 h-7" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-              <!-- 繊細な内枠リング -->
+        <!-- 左上ロゴ（3回タップで連携・管理の画面を開く） -->
+        <button id="logo-trigger" type="button" class="flex items-center gap-2.5 text-left rounded-2xl px-1.5 py-1 -ml-1.5 active:scale-95 transition-transform focus:outline-none" aria-label="Shiki">
+          <div class="w-10 h-10 rounded-[13px] flex items-center justify-center shadow-md ring-1 ring-black/5 overflow-hidden shrink-0" style="background: linear-gradient(145deg, var(--accent), var(--accent-end));">
+            <svg class="w-7 h-7" viewBox="0 0 64 64" fill="none" aria-hidden="true">
               <circle cx="32" cy="32" r="26" stroke="white" stroke-opacity="0.28" stroke-width="1.2" />
-              <!-- 四季の四弁花（花菱モダン紋） -->
               <g opacity="0.96">
                 <path d="M32 10C37.5 16.5 37.5 25.5 32 30.5C26.5 25.5 26.5 16.5 32 10Z" fill="white" />
                 <path d="M54 32C47.5 37.5 38.5 37.5 33.5 32C38.5 26.5 47.5 26.5 54 32Z" fill="white" fill-opacity="0.88" />
                 <path d="M32 54C26.5 47.5 26.5 38.5 32 33.5C37.5 38.5 37.5 47.5 32 54Z" fill="white" fill-opacity="0.96" />
                 <path d="M10 32C16.5 26.5 25.5 26.5 30.5 32C25.5 37.5 16.5 37.5 10 32Z" fill="white" fill-opacity="0.88" />
               </g>
-              <!-- 斜め方向の淡い重なり弁 -->
               <g opacity="0.34" transform="rotate(45 32 32)">
                 <path d="M32 14C35.8 19 35.8 25.5 32 29.5C28.2 25.5 28.2 19 32 14Z" fill="white" />
                 <path d="M50 32C45 35.8 38.5 35.8 34.5 32C38.5 28.2 45 28.2 50 32Z" fill="white" />
                 <path d="M32 50C28.2 45 28.2 38.5 32 34.5C35.8 38.5 35.8 45 32 50Z" fill="white" />
                 <path d="M14 32C19 28.2 25.5 28.2 29.5 32C25.5 35.8 19 35.8 14 32Z" fill="white" />
               </g>
-              <!-- 中心の真珠ドット -->
               <circle cx="32" cy="32" r="3.6" fill="white" />
             </svg>
           </div>
           <div>
-            <div class="flex items-center gap-1.5">
-              <h1 class="text-lg font-extrabold tracking-tight text-slate-800 leading-none">Shiki</h1>
-              <span id="sync-badge" class="hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                <span id="sync-badge-text">連携中</span>
-              </span>
-            </div>
-            <p class="text-[11px] text-slate-400 font-medium mt-0.5">四季の買い物リスト</p>
+            <h1 class="text-lg font-extrabold tracking-tight text-slate-800 leading-none">Shiki</h1>
+            <p class="text-xs text-slate-500 font-medium mt-0.5">四季の買い物リスト</p>
           </div>
         </button>
 
-        <!-- 四季テーマ切替ボタン -->
-        <button
-          id="theme-toggle-btn"
-          type="button"
-          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-white/90 hover:bg-white border border-slate-200/80 shadow-sm text-xs font-bold text-slate-700 active:scale-95 transition-all"
-          title="季節テーマを切り替え"
-        >
-          <span id="theme-icon" class="text-sm leading-none">🌸</span>
-          <span id="theme-label">自動</span>
-        </button>
+        <div class="flex items-center gap-1.5">
+          <!-- 同期の状態（シート連携時だけ表示。品物ごとには出さない） -->
+          <span id="sync-badge" class="hidden inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold border" role="status">
+            <span id="sync-badge-dot" class="w-1.5 h-1.5 rounded-full"></span>
+            <span id="sync-badge-text">連携中</span>
+          </span>
+          <button id="settings-btn" type="button" class="w-11 h-11 inline-flex items-center justify-center rounded-2xl bg-white/90 hover:bg-white border border-slate-200/80 shadow-sm text-slate-600 active:scale-95 transition-all" aria-label="設定">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.325.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.241-.438.613-.43.992a7.723 7.723 0 010 .255c-.008.378.137.75.43.991l1.004.827c.424.35.534.955.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.47 6.47 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.281c-.09.543-.56.94-1.11.94h-2.594c-.55 0-1.019-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.991a6.932 6.932 0 010-.255c.007-.38-.138-.751-.43-.992l-1.004-.827a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.086.22-.128.332-.183.582-.495.644-.869l.214-1.28z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+          </button>
+        </div>
       </div>
     </header>
 
-    <!-- メインコンテンツ -->
     <main class="flex-1 px-4 pt-4 pb-safe-nav">
 
       <!-- =========================================================
            タブ1：入力する
            ========================================================= -->
       <section id="tab-input-view" class="space-y-4">
-        <form id="add-item-form" class="bg-white/90 backdrop-blur-md rounded-3xl shadow-sm border border-white p-4 sm:p-5 space-y-4">
-          <!-- ① 買いたいもの・数量・備考 -->
-          <div class="space-y-3">
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-bold tracking-wide text-slate-600 flex items-center gap-1.5">
-                <span class="w-5 h-5 rounded-full bg-slate-100 text-slate-600 inline-flex items-center justify-center text-[11px]">1</span>
-                買いたいもの・数量・備考
-              </span>
-              <button id="clear-input-btn" type="button" class="hidden text-xs text-slate-400 hover:text-slate-600 px-2 py-0.5 rounded-lg transition-colors">
-                クリア
-              </button>
+        <form id="add-item-form" class="bg-white/90 backdrop-blur-md rounded-3xl shadow-sm border border-white p-4 space-y-3" autocomplete="off">
+          <label for="item-input" class="block text-sm font-bold text-slate-700 pl-1">買いたいもの</label>
+          <div class="flex items-stretch gap-2">
+            <div class="relative flex-1 min-w-0">
+              <input id="item-input" type="text" enterkeyhint="done" placeholder="例：牛乳"
+                class="shiki-field w-full rounded-2xl border border-slate-200 bg-slate-50/70 focus:bg-white pl-4 pr-10 py-3.5 text-base text-slate-800 placeholder:text-slate-400 transition-all" />
+              <button id="clear-input-btn" type="button" aria-label="入力を消す"
+                class="hidden absolute right-1.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full text-slate-500 hover:bg-slate-100 flex items-center justify-center text-sm font-bold">✕</button>
             </div>
-
-            <div class="grid grid-cols-12 gap-2.5">
-              <div class="col-span-8 space-y-1">
-                <label for="item-input" class="block text-[11px] font-semibold text-slate-500 pl-1">買いたいもの</label>
-                <input
-                  id="item-input"
-                  type="text"
-                  autocomplete="off"
-                  placeholder="例：牛乳、たまご、洗剤..."
-                  class="shiki-field w-full rounded-2xl border border-slate-200 bg-slate-50/70 focus:bg-white px-4 py-3.5 text-base text-slate-800 placeholder:text-slate-400 transition-all"
-                />
-              </div>
-              <div class="col-span-4 space-y-1">
-                <label for="qty-input" class="block text-[11px] font-semibold text-slate-500 pl-1">数量 <span class="font-normal text-slate-400">（任意）</span></label>
-                <select
-                  id="qty-input"
-                  class="shiki-field w-full rounded-2xl border border-slate-200 bg-slate-50/70 focus:bg-white px-3 py-3.5 text-base text-slate-800 transition-all"
-                >
-                  <option value="">指定なし</option>
-                  <option value="1">1</option>
-                  <option value="2">2</option>
-                  <option value="3">3</option>
-                  <option value="4">4</option>
-                  <option value="5">5</option>
-                  <option value="6">6</option>
-                  <option value="7">7</option>
-                  <option value="8">8</option>
-                  <option value="9">9</option>
-                  <option value="10">10</option>
-                  <option value="11">11</option>
-                  <option value="12">12</option>
-                  <option value="13">13</option>
-                  <option value="14">14</option>
-                  <option value="15">15</option>
-                  <option value="16">16</option>
-                  <option value="17">17</option>
-                  <option value="18">18</option>
-                  <option value="19">19</option>
-                  <option value="20">20</option>
-                </select>
-              </div>
-            </div>
-
-            <!-- 重複買い防止アラート（未購入リストに同じ品目がある場合に表示） -->
-            <div id="duplicate-warning" class="hidden flex items-start gap-2 rounded-2xl bg-amber-50 border border-amber-200/90 px-3 py-2 text-xs text-amber-800">
-              <span class="shrink-0 leading-tight">⚠️</span>
-              <span id="duplicate-warning-text" class="leading-snug font-medium"></span>
-            </div>
-
-            <div class="space-y-1">
-              <label for="note-input" class="block text-[11px] font-semibold text-slate-500 pl-1">備考 <span class="font-normal text-slate-400">（任意・細かいメモ）</span></label>
-              <textarea
-                id="note-input"
-                rows="2"
-                placeholder="例：特売なら買う、6枚切り、詰め替え用など..."
-                class="shiki-field w-full rounded-2xl border border-slate-200 bg-slate-50/70 focus:bg-white px-4 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 transition-all resize-none"
-              ></textarea>
-            </div>
-          </div>
-
-          <hr class="border-slate-100" />
-
-          <!-- ② いつまでに買うか -->
-          <div class="space-y-2.5">
-            <div class="flex items-center justify-between gap-2 flex-wrap">
-              <span class="text-xs font-bold tracking-wide text-slate-600 flex items-center gap-1.5">
-                <span class="w-5 h-5 rounded-full bg-slate-100 text-slate-600 inline-flex items-center justify-center text-[11px]">2</span>
-                いつまでに買うか <span class="font-normal text-slate-400">（任意）</span>
-              </span>
-              <span id="due-selected-pill" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-500 border border-slate-200/80">
-                選択中：指定なし
-              </span>
-            </div>
-
-            <div id="due-btn-group" class="grid grid-cols-3 sm:grid-cols-5 gap-2" role="group" aria-label="いつまでに買うか">
-              <button type="button" data-due-mode="none" aria-pressed="true" class="due-mode-btn chip-inactive rounded-2xl border px-2 py-2.5 text-xs font-semibold flex items-center justify-center gap-1 active:scale-95 transition-all">
-                <span class="due-check hidden text-[11px] leading-none" aria-hidden="true">✓</span>
-                <span>指定なし</span>
-              </button>
-              <button type="button" data-due-mode="today" aria-pressed="false" class="due-mode-btn chip-inactive rounded-2xl border px-2 py-2.5 text-xs font-semibold flex items-center justify-center gap-1 active:scale-95 transition-all">
-                <span class="due-check hidden text-[11px] leading-none" aria-hidden="true">✓</span>
-                <span>今日</span>
-              </button>
-              <button type="button" data-due-mode="tomorrow" aria-pressed="false" class="due-mode-btn chip-inactive rounded-2xl border px-2 py-2.5 text-xs font-semibold flex items-center justify-center gap-1 active:scale-95 transition-all">
-                <span class="due-check hidden text-[11px] leading-none" aria-hidden="true">✓</span>
-                <span>明日</span>
-              </button>
-              <button type="button" data-due-mode="weekend" aria-pressed="false" class="due-mode-btn chip-inactive rounded-2xl border px-2 py-2.5 text-xs font-semibold flex items-center justify-center gap-1 active:scale-95 transition-all">
-                <span class="due-check hidden text-[11px] leading-none" aria-hidden="true">✓</span>
-                <span>今週末</span>
-              </button>
-              <button type="button" data-due-mode="custom" aria-pressed="false" class="due-mode-btn chip-inactive col-span-2 sm:col-span-1 rounded-2xl border px-2 py-2.5 text-xs font-semibold flex items-center justify-center gap-1 active:scale-95 transition-all">
-                <span class="due-check hidden text-[11px] leading-none" aria-hidden="true">✓</span>
-                <span>日付選択</span>
-              </button>
-            </div>
-
-            <div id="custom-date-wrap" class="hidden pt-1">
-              <div class="rounded-2xl p-2.5 border transition-all" style="background-color: var(--accent-soft); border-color: var(--accent-border);">
-                <label for="custom-date-input" class="block text-[11px] font-bold mb-1 pl-1" style="color: var(--accent-text);">購入予定日を選択</label>
-                <input
-                  id="custom-date-input"
-                  type="date"
-                  class="shiki-field w-full rounded-xl border border-white/80 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-700"
-                />
-              </div>
-            </div>
-          </div>
-
-          <hr class="border-slate-100" />
-
-          <!-- ③ 入力者 -->
-          <div class="space-y-2.5">
-            <div class="flex items-center justify-between gap-2">
-              <div class="flex items-center gap-2 min-w-0">
-                <span class="text-xs font-bold tracking-wide text-slate-600 flex items-center gap-1.5 shrink-0">
-                  <span class="w-5 h-5 rounded-full bg-slate-100 text-slate-600 inline-flex items-center justify-center text-[11px]">3</span>
-                  入力者
-                </span>
-                <span id="author-selected-pill" class="shiki-accent-pill inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold border truncate">
-                  選択中：自分
-                </span>
-              </div>
-              <button
-                id="edit-authors-btn"
-                type="button"
-                class="shrink-0 inline-flex items-center gap-1 text-xs font-medium text-slate-400 hover:text-slate-600 px-2 py-1 rounded-xl transition-colors"
-              >
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931z"/></svg>
-                名前を編集
-              </button>
-            </div>
-
-            <div class="grid grid-cols-2 gap-2.5" role="group" aria-label="入力者">
-              <button
-                id="author-btn-0"
-                type="button"
-                aria-pressed="true"
-                class="chip-inactive rounded-2xl border px-3.5 py-3 text-sm font-semibold flex items-center justify-center gap-2 active:scale-95 transition-all"
-              >
-                <span id="author-check-0" class="w-4 h-4 rounded-full border border-current/40 inline-flex items-center justify-center text-[10px] shrink-0 transition-all">✓</span>
-                <span id="author-label-0" class="truncate">自分</span>
-              </button>
-              <button
-                id="author-btn-1"
-                type="button"
-                aria-pressed="false"
-                class="chip-inactive rounded-2xl border px-3.5 py-3 text-sm font-semibold flex items-center justify-center gap-2 active:scale-95 transition-all"
-              >
-                <span id="author-check-1" class="w-4 h-4 rounded-full border border-slate-300 inline-flex items-center justify-center text-[10px] shrink-0 transition-all"></span>
-                <span id="author-label-1" class="truncate">パートナー</span>
-              </button>
-            </div>
-          </div>
-
-          <!-- 送信ボタン -->
-          <button
-            id="submit-btn"
-            type="submit"
-            class="btn-accent w-full rounded-2xl py-4 px-5 text-base font-bold shadow-md flex items-center justify-center gap-2 transition-all"
-          >
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
-            <span id="submit-btn-text">買い物リストへ追加</span>
-          </button>
-        </form>
-
-        <!-- 直近の登録履歴（端末内控え） -->
-        <div class="bg-white/85 backdrop-blur-md rounded-3xl shadow-sm border border-white p-4 space-y-3">
-          <div class="flex items-center justify-between px-1">
-            <h2 class="text-xs font-bold text-slate-500 tracking-wide">直近の登録</h2>
-            <button
-              id="recent-to-list-btn"
-              type="button"
-              class="text-xs font-semibold hover:underline"
-              style="color: var(--accent-text);"
-            >
-              すべて見る →
+            <button id="submit-btn" type="submit" class="btn-accent shrink-0 rounded-2xl px-5 text-base font-bold shadow-md flex items-center justify-center gap-1 transition-all">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
+              <span id="submit-btn-text">追加</span>
             </button>
           </div>
-          <div id="recent-list-container" class="space-y-2">
-            <!-- JS描画 -->
+
+          <!-- 重複買い防止アラート -->
+          <div id="duplicate-warning" class="hidden flex items-start gap-2 rounded-2xl bg-amber-50 border border-amber-200/90 px-3 py-2 text-sm text-amber-900" role="status">
+            <span class="shrink-0 leading-tight" aria-hidden="true">⚠️</span>
+            <span id="duplicate-warning-text" class="leading-snug font-medium"></span>
           </div>
+
+          <!-- 詳しく（数量・期限・メモ）と入力者 -->
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <button id="details-toggle" type="button" aria-expanded="false" aria-controls="details-panel"
+              class="inline-flex items-center gap-1.5 min-h-[44px] px-3 rounded-2xl border border-slate-200 bg-white text-sm font-semibold text-slate-700 hover:bg-slate-50">
+              <span>数量・期限・メモ</span>
+              <svg id="details-chevron" class="w-4 h-4 transition-transform" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5"/></svg>
+            </button>
+            <button id="author-chip" type="button" aria-expanded="false" aria-controls="author-panel"
+              class="inline-flex items-center gap-1 min-h-[44px] px-3 rounded-2xl text-sm font-semibold text-slate-600 hover:bg-slate-50">
+              入力：<span id="author-chip-name" class="font-bold" style="color: var(--accent-text);">自分</span>
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5"/></svg>
+            </button>
+          </div>
+          <p id="details-summary" class="hidden -mt-1 pl-1 text-sm font-semibold" style="color: var(--accent-text);"></p>
+
+          <!-- 入力者の切り替え（端末ごとに覚える） -->
+          <div id="author-panel" class="hidden rounded-2xl bg-slate-50 border border-slate-100 p-3 space-y-2">
+            <div class="grid grid-cols-2 gap-2" role="group" aria-label="入力者">
+              <button id="author-btn-0" type="button" aria-pressed="true" class="chip-inactive rounded-2xl border px-3 min-h-[48px] text-base font-semibold truncate active:scale-95 transition-all"><span id="author-label-0">自分</span></button>
+              <button id="author-btn-1" type="button" aria-pressed="false" class="chip-inactive rounded-2xl border px-3 min-h-[48px] text-base font-semibold truncate active:scale-95 transition-all"><span id="author-label-1">パートナー</span></button>
+            </div>
+            <button id="edit-authors-btn" type="button" class="text-sm font-semibold text-slate-500 hover:text-slate-700 underline underline-offset-2 px-1 py-1">名前を変える</button>
+          </div>
+
+          <div id="details-panel" class="hidden space-y-4 pt-1">
+            <!-- 数量 -->
+            <div class="flex items-center justify-between gap-3">
+              <span class="text-sm font-bold text-slate-700 pl-1">数量</span>
+              <div class="qty-stepper flex items-center gap-1" data-qty-target="qty-input">
+                <button type="button" class="qty-minus w-11 h-11 rounded-2xl border border-slate-200 bg-white text-xl font-bold text-slate-700 active:scale-95" aria-label="数量を減らす">−</button>
+                <output id="qty-display" class="min-w-[5.5rem] text-center text-base font-bold text-slate-800" aria-live="polite">指定なし</output>
+                <button type="button" class="qty-plus w-11 h-11 rounded-2xl border border-slate-200 bg-white text-xl font-bold text-slate-700 active:scale-95" aria-label="数量を増やす">＋</button>
+                <input id="qty-input" type="hidden" value="" />
+              </div>
+            </div>
+
+            <!-- 期限 -->
+            <div class="space-y-2">
+              <span class="block text-sm font-bold text-slate-700 pl-1">いつまでに買うか</span>
+              <div id="due-btn-group" class="grid grid-cols-3 gap-2" role="group" aria-label="いつまでに買うか">
+                <button type="button" data-due-mode="none" aria-pressed="true" class="due-mode-btn chip-inactive rounded-2xl border px-2 min-h-[44px] text-sm font-semibold active:scale-95 transition-all">指定なし</button>
+                <button type="button" data-due-mode="today" aria-pressed="false" class="due-mode-btn chip-inactive rounded-2xl border px-2 min-h-[44px] text-sm font-semibold active:scale-95 transition-all">今日</button>
+                <button type="button" data-due-mode="tomorrow" aria-pressed="false" class="due-mode-btn chip-inactive rounded-2xl border px-2 min-h-[44px] text-sm font-semibold active:scale-95 transition-all">明日</button>
+                <button type="button" data-due-mode="weekend" aria-pressed="false" class="due-mode-btn chip-inactive rounded-2xl border px-2 min-h-[44px] text-sm font-semibold active:scale-95 transition-all">今週末</button>
+                <button type="button" data-due-mode="custom" aria-pressed="false" class="due-mode-btn chip-inactive col-span-2 rounded-2xl border px-2 min-h-[44px] text-sm font-semibold active:scale-95 transition-all">日付を選ぶ</button>
+              </div>
+              <div id="custom-date-wrap" class="hidden">
+                <label for="custom-date-input" class="sr-only">買う予定の日</label>
+                <input id="custom-date-input" type="date" class="shiki-field w-full rounded-2xl border border-slate-200 bg-white px-3.5 py-3 text-base font-semibold text-slate-700" />
+              </div>
+            </div>
+
+            <!-- 備考 -->
+            <div class="space-y-1">
+              <label for="note-input" class="block text-sm font-bold text-slate-700 pl-1">メモ</label>
+              <textarea id="note-input" rows="2" placeholder="例：特売なら買う、6枚切り、詰め替え用"
+                class="shiki-field w-full rounded-2xl border border-slate-200 bg-slate-50/70 focus:bg-white px-4 py-2.5 text-base text-slate-800 placeholder:text-slate-400 transition-all resize-none"></textarea>
+            </div>
+          </div>
+        </form>
+
+        <!-- 直近の登録 -->
+        <div class="bg-white/85 backdrop-blur-md rounded-3xl shadow-sm border border-white p-4 space-y-3">
+          <div class="flex items-center justify-between px-1">
+            <h2 class="text-sm font-bold text-slate-600">最近入れたもの</h2>
+            <button id="recent-to-list-btn" type="button" class="text-sm font-semibold hover:underline min-h-[44px] px-2" style="color: var(--accent-text);">リストを見る →</button>
+          </div>
+          <div id="recent-list-container" class="space-y-2"></div>
         </div>
       </section>
 
       <!-- =========================================================
            タブ2：買い物リスト
            ========================================================= -->
-      <section id="tab-list-view" class="hidden space-y-3.5">
+      <section id="tab-list-view" class="hidden space-y-3">
 
-        <!-- サマリー＆操作バー -->
-        <div class="bg-white/90 backdrop-blur-md rounded-3xl shadow-sm border border-white p-4 space-y-3.5">
-          <div class="flex items-center justify-between gap-2 flex-wrap">
-            <div class="flex items-center gap-1.5 flex-wrap">
-              <div class="shiki-accent-pill px-3 py-1.5 rounded-2xl border">
-                <span class="text-[11px] font-semibold opacity-80">未購入</span>
-                <span id="list-stat-pending" class="ml-1 text-base font-extrabold">0</span>
-              </div>
-              <div class="px-3 py-1.5 rounded-2xl bg-slate-50 border border-slate-100">
-                <span class="text-[11px] text-slate-400 font-semibold">買物済</span>
-                <span id="list-stat-completed" class="ml-1 text-base font-extrabold text-slate-600">0</span>
-              </div>
-              <div id="list-urgent-badge" class="hidden px-2.5 py-1.5 rounded-2xl bg-amber-50 border border-amber-200 text-[11px] font-bold text-amber-700">
-                今日まで <span id="list-urgent-count">0</span>
-              </div>
+        <div class="bg-white/90 backdrop-blur-md rounded-3xl shadow-sm border border-white px-4 py-3 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-baseline gap-2 flex-wrap min-w-0">
+              <span class="text-sm font-semibold text-slate-600">未購入 <strong id="list-stat-pending" class="text-xl font-extrabold" style="color: var(--accent-text);">0</strong></span>
+              <span class="text-sm text-slate-500">済み <strong id="list-stat-completed" class="font-bold text-slate-600">0</strong></span>
+              <span id="list-urgent-badge" class="hidden px-2 py-0.5 rounded-lg bg-amber-50 border border-amber-200 text-xs font-bold text-amber-800">今日まで <span id="list-urgent-count">0</span></span>
             </div>
-
-            <div class="flex items-center gap-1.5">
-              <!-- 未購入リストをテキストコピー（LINE共有などに便利） -->
-              <button
-                id="copy-list-btn"
-                type="button"
-                class="p-2.5 rounded-2xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-600 active:scale-95 transition-all"
-                title="未購入リストをコピー（LINE等で共有）"
-                aria-label="未購入リストをコピー"
-              >
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 7.5V6.108c0-1.135.845-2.098 1.976-2.192.373-.03.748-.057 1.123-.08M15.75 18H18a2.25 2.25 0 002.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.424 48.424 0 00-1.123-.08M15.75 18.75v-1.875a3.375 3.375 0 00-3.375-3.375h-1.5a1.125 1.125 0 01-1.125-1.125v-1.5A3.375 3.375 0 006.375 7.5H5.25m11.9-3.664A2.251 2.251 0 0015 2.25h-1.5a2.251 2.251 0 00-2.15 1.586m5.8 0c.065.21.1.433.1.664v.75h-6V4.5c0-.231.035-.454.1-.664M6.75 7.5H4.875c-.621 0-1.125.504-1.125 1.125v12c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V16.5"/></svg>
+            <div class="flex items-center gap-1 shrink-0">
+              <button id="search-toggle-btn" type="button" class="icon-btn" aria-label="検索・並び替え" aria-expanded="false" aria-controls="search-row">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"/></svg>
               </button>
-
-              <!-- スプレッドシート同期ボタン（連携時に有効） -->
-              <button
-                id="list-sync-btn"
-                type="button"
-                class="hidden p-2.5 rounded-2xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-600 active:scale-95 transition-all"
-                title="スプレッドシートと同期"
-                aria-label="スプレッドシートと同期"
-              >
-                <svg id="list-sync-icon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99"/></svg>
+              <button id="copy-list-btn" type="button" class="icon-btn" aria-label="未購入リストをコピー（LINEなどに貼れます）">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 17.25v3.375c0 .621-.504 1.125-1.125 1.125h-9.75a1.125 1.125 0 01-1.125-1.125V7.875c0-.621.504-1.125 1.125-1.125H6.75a9.06 9.06 0 011.5.124m7.5 10.376h3.375c.621 0 1.125-.504 1.125-1.125V11.25c0-4.46-3.243-8.161-7.5-8.876a9.06 9.06 0 00-1.5-.124H9.375c-.621 0-1.125.504-1.125 1.125v3.5m7.5 10.375H9.375a1.125 1.125 0 01-1.125-1.125v-9.25m12 6.625v-1.875a3.375 3.375 0 00-3.375-3.375h-1.5a1.125 1.125 0 01-1.125-1.125v-1.5a3.375 3.375 0 00-3.375-3.375H9.75"/></svg>
               </button>
-
-              <!-- スプレッドシート直リンク -->
-              <a
-                id="list-sheet-link"
-                href="#"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="hidden p-2.5 rounded-2xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 active:scale-95 transition-all"
-                title="スプレッドシートを開く"
-                aria-label="スプレッドシートを開く"
-              >
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.375 19.5h17.25m-17.25 0a1.125 1.125 0 01-1.125-1.125M3.375 19.5h7.5c.621 0 1.125-.504 1.125-1.125m-9.75 0V5.625m0 12.75v-1.5c0-.621.504-1.125 1.125-1.125m18.375 2.625V5.625m0 12.75c0 .621-.504 1.125-1.125 1.125m1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125m0 3.75h-7.5A1.125 1.125 0 0112 18.375m9.75-12.75c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125m19.5 0v1.5c0 .621-.504 1.125-1.125 1.125M2.25 5.625v1.5c0 .621.504 1.125 1.125 1.125m0 0h17.25m-17.25 0h7.5c.621 0 1.125.504 1.125 1.125M3.375 8.25c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125m17.25-3.75h-7.5c-.621 0-1.125.504-1.125 1.125m8.625-1.125c.621 0 1.125.504 1.125 1.125v1.5c0 .621-.504 1.125-1.125 1.125m-17.25 0h7.5m-7.5 0c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125M12 10.875v-1.5m0 1.5c0 .621-.504 1.125-1.125 1.125M12 10.875c0 .621.504 1.125 1.125 1.125m-2.25 0c.621 0 1.125.504 1.125 1.125M13.125 12h7.5m-7.5 0c-.621 0-1.125.504-1.125 1.125M20.625 12c.621 0 1.125.504 1.125 1.125v1.5c0 .621-.504 1.125-1.125 1.125m-17.25 0h7.5M12 14.625v-1.5m0 1.5c0 .621-.504 1.125-1.125 1.125M12 14.625c0 .621.504 1.125 1.125 1.125m-2.25 0c.621 0 1.125.504 1.125 1.125m0 1.5v-1.5m0 0c0-.621.504-1.125 1.125-1.125m0 0h7.5"/></svg>
+              <button id="list-sync-btn" type="button" class="hidden icon-btn" aria-label="スプレッドシートと同期">
+                <svg id="list-sync-icon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99"/></svg>
+              </button>
+              <a id="list-sheet-link" href="#" target="_blank" rel="noopener noreferrer" class="hidden icon-btn text-emerald-700" aria-label="スプレッドシートを開く">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3.375 19.5h17.25m-17.25 0a1.125 1.125 0 01-1.125-1.125M3.375 19.5h7.5c.621 0 1.125-.504 1.125-1.125m-9.75 0V5.625m0 12.75v-1.5c0-.621.504-1.125 1.125-1.125m18.375 2.625V5.625m0 12.75c0 .621-.504 1.125-1.125 1.125m1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125m0 3.75h-7.5A1.125 1.125 0 0112 18.375m9.75-12.75c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125m19.5 0v1.5c0 .621-.504 1.125-1.125 1.125M2.25 5.625v1.5c0 .621.504 1.125 1.125 1.125m0 0h17.25m-17.25 0h7.5c.621 0 1.125.504 1.125 1.125M3.375 8.25c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125m17.25-3.75h-7.5c-.621 0-1.125.504-1.125 1.125m8.625-1.125c.621 0 1.125.504 1.125 1.125v1.5c0 .621-.504 1.125-1.125 1.125m-17.25 0h7.5m-7.5 0c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125M12 10.875v-1.5m0 1.5c0 .621-.504 1.125-1.125 1.125M12 10.875c0 .621.504 1.125 1.125 1.125m-2.25 0c.621 0 1.125.504 1.125 1.125M13.125 12h7.5m-7.5 0c-.621 0-1.125.504-1.125 1.125M20.625 12c.621 0 1.125.504 1.125 1.125v1.5c0 .621-.504 1.125-1.125 1.125m-17.25 0h7.5M12 14.625v-1.5m0 1.5c0 .621-.504 1.125-1.125 1.125M12 14.625c0 .621.504 1.125 1.125 1.125m-2.25 0c.621 0 1.125.504 1.125 1.125m0 1.5v-1.5m0 0c0-.621.504-1.125 1.125-1.125m0 0h7.5"/></svg>
               </a>
-
-              <!-- 買物済を一括整理 -->
-              <button
-                id="clear-completed-btn"
-                type="button"
-                class="hidden inline-flex items-center gap-1 px-3 py-2 rounded-2xl bg-slate-100 hover:bg-rose-50 hover:text-rose-600 text-xs font-semibold text-slate-600 transition-colors"
-              >
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0"/></svg>
-                買物済を整理
-              </button>
             </div>
           </div>
 
-          <!-- お買い物進捗バー -->
-          <div id="shopping-progress-wrap" class="hidden space-y-1">
-            <div class="flex items-center justify-between text-[10px] font-semibold text-slate-400 px-0.5">
-              <span>お買い物の進み具合</span>
-              <span id="shopping-progress-text">0 / 0品 完了</span>
-            </div>
-            <div class="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
+          <!-- 進み具合 -->
+          <div id="shopping-progress-wrap" class="hidden flex items-center gap-2">
+            <div class="h-1.5 flex-1 bg-slate-100 rounded-full overflow-hidden">
               <div id="shopping-progress-bar" class="h-full rounded-full transition-all duration-300" style="width: 0%; background-color: var(--accent);"></div>
             </div>
+            <span id="shopping-progress-text" class="text-xs font-semibold text-slate-500 shrink-0">0/0</span>
           </div>
 
-          <!-- フィルター切り替え -->
-          <div class="grid grid-cols-3 gap-1.5 bg-slate-100/90 p-1 rounded-2xl">
-            <button id="filter-pending" type="button" data-filter="pending" class="filter-btn rounded-xl py-2 text-xs font-bold transition-all">未購入</button>
-            <button id="filter-completed" type="button" data-filter="completed" class="filter-btn rounded-xl py-2 text-xs font-bold transition-all">買物済</button>
-            <button id="filter-all" type="button" data-filter="all" class="filter-btn rounded-xl py-2 text-xs font-bold transition-all">すべて</button>
+          <!-- 絞り込み -->
+          <div class="grid grid-cols-3 gap-1 bg-slate-100/90 p-1 rounded-2xl" role="group" aria-label="表示する品物">
+            <button type="button" data-filter="pending" class="filter-btn rounded-xl min-h-[40px] text-sm font-bold transition-all">未購入</button>
+            <button type="button" data-filter="completed" class="filter-btn rounded-xl min-h-[40px] text-sm font-bold transition-all">買物済</button>
+            <button type="button" data-filter="all" class="filter-btn rounded-xl min-h-[40px] text-sm font-bold transition-all">すべて</button>
           </div>
 
-          <!-- 検索＆並び替え -->
-          <div class="flex items-center gap-2">
+          <!-- 検索＆並び替え（ふだんはたたむ） -->
+          <div id="search-row" class="hidden flex items-center gap-2">
             <div class="relative flex-1">
-              <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"/></svg>
-              <input
-                id="list-search-input"
-                type="search"
-                placeholder="品目・数量・備考・入力者で検索"
-                class="shiki-field w-full rounded-2xl border border-slate-200 bg-slate-50/80 focus:bg-white pl-9 pr-8 py-2 text-xs text-slate-700 placeholder:text-slate-400"
-              />
-              <button
-                id="list-search-clear-btn"
-                type="button"
-                aria-label="検索をクリア"
-                class="hidden absolute right-2 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-slate-200/80 hover:bg-slate-300 text-slate-600 flex items-center justify-center text-[10px] font-bold"
-              >✕</button>
+              <label for="list-search-input" class="sr-only">検索</label>
+              <input id="list-search-input" type="search" placeholder="品名・メモ・入力者で検索"
+                class="shiki-field w-full rounded-2xl border border-slate-200 bg-slate-50/80 focus:bg-white pl-3.5 pr-10 py-2.5 text-base text-slate-700 placeholder:text-slate-400" />
+              <button id="list-search-clear-btn" type="button" aria-label="検索を消す" class="hidden absolute right-1 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full text-slate-500 hover:bg-slate-100 flex items-center justify-center text-sm font-bold">✕</button>
             </div>
-            <select
-              id="list-sort-select"
-              aria-label="並び替え"
-              class="shiki-field rounded-2xl border border-slate-200 bg-slate-50/80 px-2.5 py-2 text-xs font-medium text-slate-600"
-            >
+            <label for="list-sort-select" class="sr-only">並び替え</label>
+            <select id="list-sort-select" class="shiki-field rounded-2xl border border-slate-200 bg-slate-50/80 px-2.5 py-2.5 text-sm font-medium text-slate-700">
               <option value="due">期限が近い順</option>
               <option value="newest">新しい順</option>
               <option value="oldest">古い順</option>
@@ -532,3313 +228,248 @@
         </div>
 
         <!-- リスト本体 -->
-        <div id="shopping-list-container" class="space-y-2.5">
-          <!-- JS描画 -->
+        <ul id="shopping-list-container" class="space-y-2" aria-label="買い物リスト"></ul>
+
+        <!-- 買物済の整理 -->
+        <div class="flex justify-center">
+          <button id="clear-completed-btn" type="button" class="hidden inline-flex items-center gap-1.5 min-h-[44px] px-4 rounded-2xl bg-white/80 border border-slate-200 text-sm font-semibold text-slate-600 hover:text-rose-700 hover:border-rose-200 transition-colors">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0"/></svg>
+            <span id="clear-completed-text">買物済を整理</span>
+          </button>
         </div>
 
-        <!-- 空状態 -->
+        <!-- 空のとき -->
         <div id="list-empty-state" class="hidden bg-white/85 backdrop-blur-md rounded-3xl border border-white p-8 text-center space-y-3">
-          <div id="empty-state-icon" class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto text-2xl">
-            🧺
-          </div>
+          <div id="empty-state-icon" class="w-12 h-12 rounded-2xl bg-slate-100 flex items-center justify-center mx-auto text-2xl" aria-hidden="true">🧺</div>
           <div class="space-y-1">
-            <p id="empty-state-title" class="text-sm font-bold text-slate-700">表示するアイテムがありません</p>
-            <p id="empty-state-sub" class="text-xs text-slate-400">「入力する」タブから買いたいものを追加できます</p>
+            <p id="empty-state-title" class="text-base font-bold text-slate-700">買い物リストは空です</p>
+            <p id="empty-state-sub" class="text-sm text-slate-500">「入力する」から買いたいものを追加できます</p>
           </div>
-          <div class="pt-1 flex items-center justify-center gap-2 flex-wrap">
-            <button
-              id="empty-go-input-btn"
-              type="button"
-              class="btn-accent inline-flex items-center gap-1.5 px-4 py-2.5 rounded-2xl text-xs font-bold shadow-sm transition-all"
-            >
-              ＋ アイテムを追加する
-            </button>
-            <button
-              id="load-sample-btn"
-              type="button"
-              class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200/80 text-xs font-bold text-slate-700 transition-colors"
-            >
-              ✨ サンプルを入れる
-            </button>
-          </div>
+          <button id="empty-go-input-btn" type="button" class="btn-accent inline-flex items-center gap-1.5 min-h-[44px] px-5 rounded-2xl text-sm font-bold shadow-sm transition-all">＋ 追加する</button>
         </div>
       </section>
     </main>
 
     <!-- ボトムナビゲーション -->
-    <nav class="fixed bottom-0 inset-x-0 z-30 bg-white/90 backdrop-blur-lg border-t border-slate-200/70 bottom-nav-safe">
+    <nav class="fixed bottom-0 inset-x-0 z-30 bg-white/90 backdrop-blur-lg border-t border-slate-200/70 bottom-nav-safe" aria-label="画面の切り替え">
       <div class="max-w-lg mx-auto grid grid-cols-2 px-3 py-1.5">
-        <button
-          id="nav-tab-input"
-          type="button"
-          class="flex flex-col items-center justify-center gap-0.5 py-2 rounded-2xl transition-colors nav-active"
-        >
-          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
-          <span class="text-[11px] font-bold">入力する</span>
+        <button id="nav-tab-input" type="button" class="flex flex-col items-center justify-center gap-0.5 py-2 rounded-2xl transition-colors nav-active" aria-current="page">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
+          <span class="text-xs font-bold">入力する</span>
         </button>
-
-        <button
-          id="nav-tab-list"
-          type="button"
-          class="relative flex flex-col items-center justify-center gap-0.5 py-2 rounded-2xl text-slate-400 transition-colors"
-        >
+        <button id="nav-tab-list" type="button" class="relative flex flex-col items-center justify-center gap-0.5 py-2 rounded-2xl text-slate-500 transition-colors">
           <div class="relative">
-            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 6.75h12M8.25 12h12m-12 5.25h12M3.75 6.75h.007v.008H3.75V6.75zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zM3.75 12h.007v.008H3.75V12zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm-.375 5.25h.007v.008H3.75v-.008zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z"/></svg>
-            <span
-              id="nav-pending-badge"
-              class="hidden absolute -top-1.5 -right-3 min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-extrabold text-white flex items-center justify-center shadow-sm"
-              style="background-color: var(--accent);"
-            >0</span>
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 6.75h12M8.25 12h12m-12 5.25h12M3.75 6.75h.007v.008H3.75V6.75zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zM3.75 12h.007v.008H3.75V12zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm-.375 5.25h.007v.008H3.75v-.008zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z"/></svg>
+            <span id="nav-pending-badge" class="hidden absolute -top-1.5 -right-3 min-w-[20px] h-5 px-1 rounded-full text-xs font-extrabold text-white flex items-center justify-center shadow-sm" style="background-color: var(--accent);">0</span>
           </div>
-          <span class="text-[11px] font-bold">買い物リスト</span>
+          <span class="text-xs font-bold">買い物リスト</span>
         </button>
       </div>
     </nav>
   </div>
 
   <!-- =========================================================
-       モーダル1：アイテム編集
+       品物の編集
        ========================================================= -->
-  <div id="edit-item-modal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/40 backdrop-blur-sm p-3">
-    <div class="bg-white w-full max-w-md rounded-3xl shadow-xl border border-slate-100 p-5 space-y-4">
+  <div id="edit-item-modal" class="modal hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/40 backdrop-blur-sm p-3" role="dialog" aria-modal="true" aria-labelledby="edit-item-title">
+    <div class="bg-white w-full max-w-md max-h-[92vh] overflow-y-auto rounded-3xl shadow-xl border border-slate-100 p-5 space-y-4">
       <div class="flex items-center justify-between">
-        <h3 class="text-base font-extrabold text-slate-800">アイテムを編集</h3>
-        <button id="close-edit-modal-btn" type="button" class="p-2 rounded-xl text-slate-400 hover:bg-slate-100" aria-label="閉じる">✕</button>
+        <h3 id="edit-item-title" class="text-lg font-extrabold text-slate-800">品物を編集</h3>
+        <button id="close-edit-modal-btn" type="button" class="w-11 h-11 rounded-xl text-slate-500 hover:bg-slate-100" aria-label="閉じる">✕</button>
       </div>
 
       <form id="edit-item-form" class="space-y-4">
         <input id="edit-item-id" type="hidden" />
+        <div class="space-y-1.5">
+          <label for="edit-item-text" class="text-sm font-bold text-slate-700">買いたいもの</label>
+          <input id="edit-item-text" type="text" required class="shiki-field w-full rounded-2xl border border-slate-200 bg-slate-50 focus:bg-white px-4 py-3 text-base text-slate-800" />
+        </div>
 
-        <div class="grid grid-cols-12 gap-3">
-          <div class="col-span-8 space-y-1.5">
-            <label for="edit-item-text" class="text-xs font-bold text-slate-600">買いたいもの</label>
-            <input id="edit-item-text" type="text" required class="shiki-field w-full rounded-2xl border border-slate-200 bg-slate-50 focus:bg-white px-4 py-3 text-sm text-slate-800" />
-          </div>
-          <div class="col-span-4 space-y-1.5">
-            <label for="edit-item-qty" class="text-xs font-bold text-slate-600">数量</label>
-            <select id="edit-item-qty" class="shiki-field w-full rounded-2xl border border-slate-200 bg-slate-50 focus:bg-white px-3 py-3 text-sm text-slate-800">
-              <option value="">指定なし</option>
-              <option value="1">1</option>
-              <option value="2">2</option>
-              <option value="3">3</option>
-              <option value="4">4</option>
-              <option value="5">5</option>
-              <option value="6">6</option>
-              <option value="7">7</option>
-              <option value="8">8</option>
-              <option value="9">9</option>
-              <option value="10">10</option>
-              <option value="11">11</option>
-              <option value="12">12</option>
-              <option value="13">13</option>
-              <option value="14">14</option>
-              <option value="15">15</option>
-              <option value="16">16</option>
-              <option value="17">17</option>
-              <option value="18">18</option>
-              <option value="19">19</option>
-              <option value="20">20</option>
-            </select>
+        <div class="flex items-center justify-between gap-3">
+          <span class="text-sm font-bold text-slate-700">数量</span>
+          <div class="qty-stepper flex items-center gap-1" data-qty-target="edit-item-qty">
+            <button type="button" class="qty-minus w-11 h-11 rounded-2xl border border-slate-200 bg-white text-xl font-bold text-slate-700 active:scale-95" aria-label="数量を減らす">−</button>
+            <output id="edit-qty-display" class="min-w-[5.5rem] text-center text-base font-bold text-slate-800" aria-live="polite">指定なし</output>
+            <button type="button" class="qty-plus w-11 h-11 rounded-2xl border border-slate-200 bg-white text-xl font-bold text-slate-700 active:scale-95" aria-label="数量を増やす">＋</button>
+            <input id="edit-item-qty" type="hidden" value="" />
           </div>
         </div>
 
         <div class="space-y-1.5">
-          <label for="edit-item-note" class="text-xs font-bold text-slate-600">備考 <span class="font-normal text-slate-400">（任意）</span></label>
-          <textarea id="edit-item-note" rows="2" placeholder="細かいメモを入力..." class="shiki-field w-full rounded-2xl border border-slate-200 bg-slate-50 focus:bg-white px-4 py-2.5 text-sm text-slate-800 resize-none"></textarea>
+          <label for="edit-item-note" class="text-sm font-bold text-slate-700">メモ</label>
+          <textarea id="edit-item-note" rows="2" placeholder="細かいメモ" class="shiki-field w-full rounded-2xl border border-slate-200 bg-slate-50 focus:bg-white px-4 py-2.5 text-base text-slate-800 resize-none"></textarea>
         </div>
 
         <div class="grid grid-cols-2 gap-3">
           <div class="space-y-1.5">
             <div class="flex items-center justify-between">
-              <label for="edit-item-due" class="text-xs font-bold text-slate-600">期限</label>
-              <button id="edit-clear-due-btn" type="button" class="text-[11px] font-semibold text-slate-400 hover:text-slate-600">クリア</button>
+              <label for="edit-item-due" class="text-sm font-bold text-slate-700">期限</label>
+              <button id="edit-clear-due-btn" type="button" class="text-sm font-semibold text-slate-500 hover:text-slate-700 px-1">消す</button>
             </div>
-            <input id="edit-item-due" type="date" class="shiki-field w-full rounded-2xl border border-slate-200 bg-slate-50 focus:bg-white px-3 py-2.5 text-xs text-slate-700" />
+            <input id="edit-item-due" type="date" class="shiki-field w-full rounded-2xl border border-slate-200 bg-slate-50 focus:bg-white px-3 py-2.5 text-base text-slate-700" />
           </div>
           <div class="space-y-1.5">
-            <label for="edit-item-author" class="text-xs font-bold text-slate-600">入力者</label>
-            <select id="edit-item-author" class="shiki-field w-full rounded-2xl border border-slate-200 bg-slate-50 focus:bg-white px-3 py-2.5 text-xs font-medium text-slate-700"></select>
+            <label for="edit-item-author" class="text-sm font-bold text-slate-700">入力者</label>
+            <select id="edit-item-author" class="shiki-field w-full rounded-2xl border border-slate-200 bg-slate-50 focus:bg-white px-3 py-2.5 text-base font-medium text-slate-700"></select>
           </div>
         </div>
 
-        <label class="flex items-center gap-2.5 p-3 rounded-2xl bg-slate-50 border border-slate-100 cursor-pointer select-none">
-          <input id="edit-item-completed" type="checkbox" class="shiki-checkbox w-4 h-4 rounded" />
-          <span class="text-sm font-semibold text-slate-700">買物済にする</span>
+        <label class="flex items-center gap-3 p-3 rounded-2xl bg-slate-50 border border-slate-100 cursor-pointer select-none">
+          <input id="edit-item-completed" type="checkbox" class="shiki-checkbox w-5 h-5 rounded" />
+          <span class="text-base font-semibold text-slate-700">買物済にする</span>
         </label>
 
         <div class="grid grid-cols-2 gap-2.5 pt-1">
-          <button id="cancel-edit-modal-btn" type="button" class="rounded-2xl py-3 text-sm font-bold bg-slate-100 text-slate-600 hover:bg-slate-200/80 transition-colors">キャンセル</button>
-          <button type="submit" class="btn-accent rounded-2xl py-3 text-sm font-bold shadow-sm transition-all">変更を保存</button>
+          <button id="cancel-edit-modal-btn" type="button" class="rounded-2xl min-h-[48px] text-base font-bold bg-slate-100 text-slate-700 hover:bg-slate-200/80 transition-colors">キャンセル</button>
+          <button type="submit" class="btn-accent rounded-2xl min-h-[48px] text-base font-bold shadow-sm transition-all">保存</button>
         </div>
+        <button id="delete-item-btn" type="button" class="w-full min-h-[44px] rounded-2xl text-sm font-bold text-rose-700 hover:bg-rose-50 transition-colors">この品物を削除</button>
       </form>
     </div>
   </div>
 
   <!-- =========================================================
-       モーダル2：入力者名の編集
+       設定（家族のだれでも使う：季節・背景の動き・入力者の名前）
        ========================================================= -->
-  <div id="authors-modal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/40 backdrop-blur-sm p-3">
-    <div class="bg-white w-full max-w-sm rounded-3xl shadow-xl border border-slate-100 p-5 space-y-4">
+  <div id="settings-modal" class="modal hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/40 backdrop-blur-sm p-3" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <div class="bg-white w-full max-w-sm max-h-[92vh] overflow-y-auto rounded-3xl shadow-xl border border-slate-100 p-5 space-y-5">
       <div class="flex items-center justify-between">
-        <h3 class="text-base font-extrabold text-slate-800">入力者の名前を編集</h3>
-        <button id="close-authors-modal-btn" type="button" class="p-2 rounded-xl text-slate-400 hover:bg-slate-100" aria-label="閉じる">✕</button>
+        <h3 id="settings-title" class="text-lg font-extrabold text-slate-800">設定</h3>
+        <button id="close-settings-modal-btn" type="button" class="w-11 h-11 rounded-xl text-slate-500 hover:bg-slate-100" aria-label="閉じる">✕</button>
       </div>
 
-      <form id="authors-form" class="space-y-3.5">
+      <div class="space-y-2">
+        <span class="block text-sm font-bold text-slate-700">季節の色</span>
+        <div id="theme-btn-group" class="grid grid-cols-5 gap-1.5" role="group" aria-label="季節の色">
+          <button type="button" data-theme="auto" class="theme-btn chip-inactive rounded-xl border min-h-[44px] text-sm font-semibold">自動</button>
+          <button type="button" data-theme="spring" class="theme-btn chip-inactive rounded-xl border min-h-[44px] text-sm font-semibold">春</button>
+          <button type="button" data-theme="summer" class="theme-btn chip-inactive rounded-xl border min-h-[44px] text-sm font-semibold">夏</button>
+          <button type="button" data-theme="autumn" class="theme-btn chip-inactive rounded-xl border min-h-[44px] text-sm font-semibold">秋</button>
+          <button type="button" data-theme="winter" class="theme-btn chip-inactive rounded-xl border min-h-[44px] text-sm font-semibold">冬</button>
+        </div>
+      </div>
+
+      <label class="flex items-center justify-between gap-3 p-3 rounded-2xl bg-slate-50 border border-slate-100 cursor-pointer select-none">
+        <span>
+          <span class="block text-sm font-bold text-slate-700">背景の花びらなどを動かす</span>
+          <span class="block text-xs text-slate-500 mt-0.5">止めると電池の減りが少し減ります</span>
+        </span>
+        <input id="motion-toggle" type="checkbox" class="shiki-checkbox w-5 h-5 shrink-0" />
+      </label>
+
+      <form id="authors-form" class="space-y-3">
+        <span class="block text-sm font-bold text-slate-700">入力者の名前</span>
         <div class="space-y-1">
-          <label for="author-name-0" class="text-xs font-bold text-slate-600">1人目の名前</label>
-          <input id="author-name-0" type="text" required maxlength="20" class="shiki-field w-full rounded-2xl border border-slate-200 bg-slate-50 focus:bg-white px-4 py-3 text-sm text-slate-800" />
+          <label for="author-name-0" class="text-xs font-semibold text-slate-500">1人目</label>
+          <input id="author-name-0" type="text" required maxlength="20" class="shiki-field w-full rounded-2xl border border-slate-200 bg-slate-50 focus:bg-white px-4 py-3 text-base text-slate-800" />
         </div>
         <div class="space-y-1">
-          <label for="author-name-1" class="text-xs font-bold text-slate-600">2人目の名前</label>
-          <input id="author-name-1" type="text" required maxlength="20" class="shiki-field w-full rounded-2xl border border-slate-200 bg-slate-50 focus:bg-white px-4 py-3 text-sm text-slate-800" />
+          <label for="author-name-1" class="text-xs font-semibold text-slate-500">2人目</label>
+          <input id="author-name-1" type="text" required maxlength="20" class="shiki-field w-full rounded-2xl border border-slate-200 bg-slate-50 focus:bg-white px-4 py-3 text-base text-slate-800" />
         </div>
-        <div class="grid grid-cols-2 gap-2.5 pt-1">
-          <button id="cancel-authors-modal-btn" type="button" class="rounded-2xl py-3 text-sm font-bold bg-slate-100 text-slate-600">キャンセル</button>
-          <button type="submit" class="btn-accent rounded-2xl py-3 text-sm font-bold">保存する</button>
-        </div>
+        <button type="submit" class="btn-accent w-full rounded-2xl min-h-[48px] text-base font-bold">名前を保存</button>
       </form>
     </div>
   </div>
 
   <!-- =========================================================
-       モーダル3：確認ダイアログ（confirm()代替）
+       確認ダイアログ
        ========================================================= -->
-  <div id="confirm-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 backdrop-blur-sm p-4">
+  <div id="confirm-modal" class="modal hidden fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/45 backdrop-blur-sm p-4" role="alertdialog" aria-modal="true" aria-labelledby="confirm-modal-title" aria-describedby="confirm-modal-message">
     <div class="bg-white w-full max-w-xs rounded-3xl shadow-xl border border-slate-100 p-5 space-y-4">
       <div class="space-y-1.5">
         <h3 id="confirm-modal-title" class="text-base font-extrabold text-slate-800">確認</h3>
-        <p id="confirm-modal-message" class="text-xs leading-relaxed text-slate-500"></p>
+        <p id="confirm-modal-message" class="text-sm leading-relaxed text-slate-600"></p>
       </div>
       <div class="grid grid-cols-2 gap-2.5">
-        <button id="confirm-modal-cancel" type="button" class="rounded-2xl py-2.5 text-xs font-bold bg-slate-100 text-slate-600">キャンセル</button>
-        <button id="confirm-modal-ok" type="button" class="rounded-2xl py-2.5 text-xs font-bold bg-rose-600 text-white">実行する</button>
+        <button id="confirm-modal-cancel" type="button" class="rounded-2xl min-h-[44px] text-sm font-bold bg-slate-100 text-slate-700">キャンセル</button>
+        <button id="confirm-modal-ok" type="button" class="rounded-2xl min-h-[44px] text-sm font-bold bg-rose-600 text-white">実行する</button>
       </div>
     </div>
   </div>
 
   <!-- =========================================================
-       モーダル4：管理・スプレッドシート連携（ロゴ3回タップで開く）
+       連携・管理（管理する人向け。ロゴを3回タップで開く）
        ========================================================= -->
-  <div id="admin-modal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/50 backdrop-blur-sm p-3">
-    <div class="bg-white w-full max-w-lg max-h-[88vh] overflow-y-auto rounded-3xl shadow-2xl border border-slate-100 p-5 space-y-5">
+  <div id="admin-modal" class="modal hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/50 backdrop-blur-sm p-3" role="dialog" aria-modal="true" aria-labelledby="admin-title">
+    <div class="bg-white w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-3xl shadow-2xl border border-slate-100 p-5 space-y-5">
       <div class="flex items-center justify-between sticky top-0 bg-white pb-2 border-b border-slate-100 z-10">
         <div>
-          <h3 class="text-base font-extrabold text-slate-800">スプレッドシート連携・管理</h3>
-          <p class="text-[11px] text-slate-400">Shiki ロゴ3回タップでいつでも開けます</p>
+          <h3 id="admin-title" class="text-lg font-extrabold text-slate-800">スプレッドシート連携・管理</h3>
+          <p class="text-xs text-slate-500">管理する人向け（ロゴを3回タップで開く）</p>
         </div>
-        <button id="close-admin-modal-btn" type="button" class="p-2 rounded-xl text-slate-400 hover:bg-slate-100" aria-label="閉じる">✕</button>
+        <button id="close-admin-modal-btn" type="button" class="w-11 h-11 rounded-xl text-slate-500 hover:bg-slate-100" aria-label="閉じる">✕</button>
       </div>
 
-      <!-- GAS URL設定 -->
       <div class="space-y-3">
         <div class="space-y-1">
-          <label for="gas-url-input" class="text-xs font-bold text-slate-600">Google Apps Script ウェブアプリURL（/exec）</label>
-          <input
-            id="gas-url-input"
-            type="url"
-            placeholder="https://script.google.com/macros/s/.../exec"
-            class="w-full rounded-2xl border border-slate-200 bg-slate-50 focus:bg-white px-3.5 py-2.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-rose-300"
-          />
+          <label for="gas-url-input" class="text-sm font-bold text-slate-700">Google Apps Script ウェブアプリURL（/exec）</label>
+          <input id="gas-url-input" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="shiki-field w-full rounded-2xl border border-slate-200 bg-slate-50 focus:bg-white px-3.5 py-2.5 text-sm text-slate-800" />
         </div>
-
         <div class="space-y-1">
-          <label for="sheet-url-input" class="text-xs font-bold text-slate-600">スプレッドシートURL <span class="font-normal text-slate-400">（接続テスト時に自動取得）</span></label>
-          <input
-            id="sheet-url-input"
-            type="url"
-            placeholder="https://docs.google.com/spreadsheets/d/..."
-            class="w-full rounded-2xl border border-slate-200 bg-slate-50 focus:bg-white px-3.5 py-2.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-rose-300"
-          />
+          <label for="sheet-url-input" class="text-sm font-bold text-slate-700">スプレッドシートURL <span class="font-normal text-slate-500">（接続テストで自動で入ります）</span></label>
+          <input id="sheet-url-input" type="url" placeholder="https://docs.google.com/spreadsheets/d/..." class="shiki-field w-full rounded-2xl border border-slate-200 bg-slate-50 focus:bg-white px-3.5 py-2.5 text-sm text-slate-800" />
         </div>
-
         <div class="grid grid-cols-2 gap-2">
-          <button id="save-admin-btn" type="button" class="rounded-2xl py-2.5 text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors">設定を保存</button>
-          <button id="test-gas-btn" type="button" class="btn-accent rounded-2xl py-2.5 text-xs font-bold shadow-sm transition-all">接続テスト＆同期</button>
+          <button id="save-admin-btn" type="button" class="rounded-2xl min-h-[44px] text-sm font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors">設定を保存</button>
+          <button id="test-gas-btn" type="button" class="btn-accent rounded-2xl min-h-[44px] text-sm font-bold shadow-sm transition-all">接続テスト＆同期</button>
         </div>
+        <p id="admin-sync-status" class="text-sm text-slate-600 bg-slate-50 rounded-2xl px-3 py-2 border border-slate-100" role="status">未連携（端末内保存モードで動作中）</p>
 
-        <p id="admin-sync-status" class="text-[11px] text-slate-500 bg-slate-50 rounded-2xl px-3 py-2 border border-slate-100">
-          未連携（端末内保存モードで動作中）
-        </p>
-
-        <!-- 項目転送チェック＆端末内データの一括反映 -->
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-          <button id="verify-transfer-btn" type="button" class="rounded-2xl border border-sky-200 bg-sky-50/80 hover:bg-sky-100/80 px-3 py-2.5 text-xs font-bold text-sky-800 transition-colors">
-            🧪 項目転送テスト（書き込み検証）
-          </button>
-          <button id="push-all-to-sheet-btn" type="button" class="rounded-2xl border border-emerald-200 bg-emerald-50/70 hover:bg-emerald-100/70 px-3 py-2.5 text-xs font-bold text-emerald-800 transition-colors">
-            📤 端末内リストを一括反映
-          </button>
+          <button id="verify-transfer-btn" type="button" class="rounded-2xl border border-sky-200 bg-sky-50/80 hover:bg-sky-100/80 px-3 min-h-[44px] text-sm font-bold text-sky-800 transition-colors">🧪 項目転送テスト</button>
+          <button id="push-all-to-sheet-btn" type="button" class="rounded-2xl border border-emerald-200 bg-emerald-50/70 hover:bg-emerald-100/70 px-3 min-h-[44px] text-sm font-bold text-emerald-800 transition-colors">📤 端末内リストを一括反映</button>
         </div>
+        <div id="transfer-verify-result" class="hidden rounded-2xl border px-3.5 py-2.5 text-sm leading-relaxed space-y-1"></div>
 
-        <!-- 項目転送テストの詳細結果 -->
-        <div id="transfer-verify-result" class="hidden rounded-2xl border px-3.5 py-2.5 text-[11px] leading-relaxed space-y-1"></div>
-
-        <!-- 未反映キュー表示 -->
         <div id="pending-ops-box" class="hidden flex items-center justify-between gap-2 rounded-2xl bg-amber-50 border border-amber-200 px-3 py-2.5">
-          <span class="text-xs font-semibold text-amber-800">未送信の変更：<strong id="pending-ops-count">0</strong>件</span>
-          <button id="retry-pending-btn" type="button" class="px-3 py-1.5 rounded-xl bg-amber-500 text-white text-xs font-bold">今すぐ再送</button>
+          <span class="text-sm font-semibold text-amber-900">未送信の変更：<strong id="pending-ops-count">0</strong>件</span>
+          <button id="retry-pending-btn" type="button" class="px-3 min-h-[40px] rounded-xl bg-amber-600 text-white text-sm font-bold">今すぐ再送</button>
         </div>
       </div>
 
       <hr class="border-slate-100" />
 
-      <!-- スプレッドシート構成仕様（9列） -->
-      <div class="space-y-2">
-        <div class="flex items-center justify-between">
-          <h4 class="text-xs font-bold text-slate-700">スプレッドシート構成仕様（★買い物リスト対応・9列）</h4>
-          <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">v2.6</span>
-        </div>
-        <div class="rounded-2xl bg-slate-50 border border-slate-100 p-3 space-y-2 text-[11px] text-slate-600">
-          <div class="grid grid-cols-3 gap-1.5 font-mono text-[10px]">
-            <div class="bg-white rounded-xl px-2 py-1.5 border border-slate-100"><strong class="text-slate-800">A:</strong> ID</div>
-            <div class="bg-white rounded-xl px-2 py-1.5 border border-slate-100"><strong class="text-slate-800">B:</strong> 買いたいもの</div>
-            <div class="bg-white rounded-xl px-2 py-1.5 border border-slate-100"><strong class="text-slate-800">C:</strong> 数量(数値)</div>
-            <div class="bg-white rounded-xl px-2 py-1.5 border border-slate-100"><strong class="text-slate-800">D:</strong> 備考</div>
-            <div class="bg-white rounded-xl px-2 py-1.5 border border-slate-100"><strong class="text-slate-800">E:</strong> 期限</div>
-            <div class="bg-white rounded-xl px-2 py-1.5 border border-slate-100"><strong class="text-slate-800">F:</strong> 入力者</div>
-            <div class="bg-white rounded-xl px-2 py-1.5 border border-slate-100"><strong class="text-slate-800">G:</strong> ステータス</div>
-            <div class="bg-white rounded-xl px-2 py-1.5 border border-slate-100"><strong class="text-slate-800">H:</strong> 作成日時</div>
-            <div class="bg-white rounded-xl px-2 py-1.5 border border-slate-100"><strong class="text-slate-800">I:</strong> 更新日時</div>
-          </div>
-          <ul class="list-disc pl-4 space-y-0.5 text-[10px] text-slate-500">
-            <li>旧5列（入力日時 / 買いたいもの・数量 / 期限 / 入力者 / ステータス）を自動検知し、原本バックアップ作成後に品目・数量・備考・日付を安全に9列へ自動移行します。</li>
-            <li>ステータス列のプルダウン（未購入／買物済）・買物済行の取り消し線・期限の日付ズレ防止書式を自動適用します。</li>
-          </ul>
-        </div>
-      </div>
-
-      <hr class="border-slate-100" />
-
-      <!-- 家族共有・リセット防止 -->
       <div class="space-y-2.5">
-        <h4 class="text-xs font-bold text-slate-700">家族共有・設定リセット防止</h4>
+        <h4 class="text-sm font-bold text-slate-700">家族の端末に設定を渡す</h4>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-          <button id="copy-share-url-btn" type="button" class="rounded-2xl border border-slate-200 bg-white hover:bg-slate-50 px-3 py-2.5 text-xs font-bold text-slate-700 transition-colors">
-            🔗 設定入り共有URLをコピー
-          </button>
-          <button id="export-fixed-html-btn" type="button" class="rounded-2xl border border-slate-200 bg-white hover:bg-slate-50 px-3 py-2.5 text-xs font-bold text-slate-700 transition-colors">
-            💾 設定固定HTMLを保存
-          </button>
+          <button id="copy-share-url-btn" type="button" class="rounded-2xl border border-slate-200 bg-white hover:bg-slate-50 px-3 min-h-[44px] text-sm font-bold text-slate-700 transition-colors">🔗 設定入りURLをコピー</button>
+          <button id="export-fixed-html-btn" type="button" class="rounded-2xl border border-slate-200 bg-white hover:bg-slate-50 px-3 min-h-[44px] text-sm font-bold text-slate-700 transition-colors">💾 設定入りHTMLを保存</button>
         </div>
       </div>
 
-      <hr class="border-slate-100" />
-
-      <!-- GASコード雛形 -->
-      <div class="space-y-2">
-        <div class="flex items-center justify-between">
-          <h4 class="text-xs font-bold text-slate-700">GASスクリプト雛形（v2.6 ★買い物リスト自動移行対応）</h4>
-          <button id="copy-gas-code-btn" type="button" class="px-3 py-1.5 rounded-xl bg-slate-800 text-white text-[11px] font-bold hover:bg-slate-700">
-            コードをコピー
-          </button>
+      <details class="group rounded-2xl border border-slate-200 bg-slate-50/60">
+        <summary class="cursor-pointer select-none list-none flex items-center justify-between px-3.5 min-h-[44px] text-sm font-bold text-slate-700">
+          開発者向け（シートの列・Apps Script のコード）
+          <svg class="w-4 h-4 transition-transform group-open:rotate-180" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5"/></svg>
+        </summary>
+        <div class="px-3.5 pb-3.5 space-y-4">
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <h4 class="text-sm font-bold text-slate-700">シートの列（9列）</h4>
+              <span id="gas-version-badge" class="text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">v2.7</span>
+            </div>
+            <p class="text-xs leading-relaxed text-slate-600 font-mono">A:ID / B:買いたいもの / C:数量 / D:備考 / E:期限 / F:入力者 / G:ステータス / H:作成日時 / I:更新日時</p>
+            <ul class="list-disc pl-4 space-y-0.5 text-xs text-slate-600">
+              <li>旧5列（入力日時 / 買いたいもの・数量 / 期限 / 入力者 / ステータス）は、原本の控えを作ってから9列へ自動で移します。</li>
+              <li>削除・更新は ID が一致する行だけに行います（v2.7）。</li>
+            </ul>
+          </div>
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <h4 class="text-sm font-bold text-slate-700">Apps Script のコード</h4>
+              <button id="copy-gas-code-btn" type="button" class="px-3 min-h-[40px] rounded-xl bg-slate-800 text-white text-sm font-bold hover:bg-slate-700">コードをコピー</button>
+            </div>
+            <pre id="gas-template-code" class="text-xs leading-relaxed bg-slate-900 text-slate-100 rounded-2xl p-3.5 overflow-x-auto max-h-48 font-mono">（開くと読み込みます）</pre>
+          </div>
         </div>
-        <pre id="gas-template-code" class="text-[10px] leading-relaxed bg-slate-900 text-slate-100 rounded-2xl p-3.5 overflow-x-auto max-h-48 font-mono"></pre>
-      </div>
+      </details>
     </div>
   </div>
 
-  <!-- トースト通知コンテナ -->
-  <div id="toast-container" class="fixed bottom-20 inset-x-0 z-50 flex flex-col items-center gap-2 px-4 pointer-events-none"></div>
+  <!-- トースト通知 -->
+  <div id="toast-container" class="fixed bottom-24 inset-x-0 z-[70] flex flex-col items-center gap-2 px-4 pointer-events-none" aria-live="polite"></div>
 
-  <script>
-    "use strict";
-
-    /**
-     * =====================================================================
-     * 定数・テーマ定義
-     * =====================================================================
-     */
-    const STORAGE_KEYS = {
-      config: "shiki_config_v2",
-      items: "shiki_items_v2",
-      pendingOps: "shiki_pending_ops_v2",
-      sampleSeeded: "shiki_sample_seeded_v2"
-    };
-
-    const IDB_NAME = "ShikiAppDB_v2";
-    const IDB_STORE = "kv";
-    const THEME_CYCLE = ["auto", "spring", "summer", "autumn", "winter"];
-
-    const SEASON_THEMES = {
-      spring: {
-        label: "春",
-        icon: "🌸",
-        bgFrom: "#fff5f7",
-        bgVia: "#ffffff",
-        bgTo: "#fdf2f8",
-        accent: "#e11d48",
-        accentEnd: "#fb7185",
-        iconGradStart: "#be123c",
-        iconGradMid: "#e11d48",
-        iconGradEnd: "#fda4af",
-        accentSoft: "#ffe4e6",
-        accentBorder: "#fecdd3",
-        accentText: "#be123c",
-        themeColor: "#fff1f2",
-        particles: ["🌸", "❀", "✿"]
-      },
-      summer: {
-        label: "夏",
-        icon: "🌊",
-        bgFrom: "#f0f9ff",
-        bgVia: "#ffffff",
-        bgTo: "#ecfeff",
-        accent: "#0284c7",
-        accentEnd: "#38bdf8",
-        iconGradStart: "#0369a1",
-        iconGradMid: "#0284c7",
-        iconGradEnd: "#67e8f9",
-        accentSoft: "#e0f2fe",
-        accentBorder: "#bae6fd",
-        accentText: "#0369a1",
-        themeColor: "#f0f9ff",
-        particles: ["💧", "🫧", "✨"]
-      },
-      autumn: {
-        label: "秋",
-        icon: "🍁",
-        bgFrom: "#fff7ed",
-        bgVia: "#ffffff",
-        bgTo: "#fef3c7",
-        accent: "#d97706",
-        accentEnd: "#fbbf24",
-        iconGradStart: "#b45309",
-        iconGradMid: "#d97706",
-        iconGradEnd: "#fcd34d",
-        accentSoft: "#fef3c7",
-        accentBorder: "#fde68a",
-        accentText: "#b45309",
-        themeColor: "#fff7ed",
-        particles: ["🍁", "🍂", "🌾"]
-      },
-      winter: {
-        label: "冬",
-        icon: "❄️",
-        bgFrom: "#f8fafc",
-        bgVia: "#ffffff",
-        bgTo: "#eef2ff",
-        accent: "#4f46e5",
-        accentEnd: "#818cf8",
-        iconGradStart: "#312e81",
-        iconGradMid: "#4f46e5",
-        iconGradEnd: "#a5b4fc",
-        accentSoft: "#e0e7ff",
-        accentBorder: "#c7d2fe",
-        accentText: "#4338ca",
-        themeColor: "#f8fafc",
-        particles: ["❄️", "❅", "✦"]
-      }
-    };
-
-    /**
-     * =====================================================================
-     * アプリケーション状態
-     * =====================================================================
-     */
-    const state = {
-      config: {
-        gasUrl: "",
-        sheetUrl: "",
-        authors: ["自分", "パートナー"],
-        theme: "auto",
-        selectedAuthorIdx: 0
-      },
-      activeTab: "input",        // "input" | "list"
-      selectedDueMode: "none",   // "none" | "today" | "tomorrow" | "weekend" | "custom"
-      selectedAuthorIdx: 0,
-      filterStatus: "pending",   // "pending" | "completed" | "all"
-      searchQuery: "",
-      sortBy: "due",             // "due" | "newest" | "oldest"
-      items: [],                 // { id, text, quantity, note, dueDate, author, completed, createdAt, updatedAt, synced }
-      pendingOps: [],            // [{ opId, action, payload, createdAt }]
-      isSyncing: false,
-      isSubmitting: false,
-      lastManifestUrl: null,
-      logoTapCount: 0,
-      logoTapTimer: null
-    };
-
-    /**
-     * =====================================================================
-     * 安全なストレージ＆クリップボードヘルパー（サンドボックスiframe対応）
-     * =====================================================================
-     */
-    function safeStorageGet(key) {
-      try {
-        return window.localStorage ? window.localStorage.getItem(key) : null;
-      } catch (e) {
-        return null;
-      }
-    }
-
-    function safeStorageSet(key, value) {
-      try {
-        if (window.localStorage) window.localStorage.setItem(key, value);
-      } catch (e) {
-        // サンドボックス環境等で制限される場合は無視して続行
-      }
-    }
-
-    /**
-     * IndexedDB ヘルパー（タイムアウト付きでiframe内でも絶対ハングしない）
-     */
-    function idbRequest(mode, executor) {
-      return new Promise((resolve) => {
-        let settled = false;
-        const done = (val) => {
-          if (!settled) {
-            settled = true;
-            resolve(val);
-          }
-        };
-        const timer = setTimeout(() => done(null), 800);
-
-        try {
-          if (!window.indexedDB) {
-            clearTimeout(timer);
-            return done(null);
-          }
-          const req = window.indexedDB.open(IDB_NAME, 1);
-          req.onupgradeneeded = (ev) => {
-            const db = ev.target.result;
-            if (!db.objectStoreNames.contains(IDB_STORE)) {
-              db.createObjectStore(IDB_STORE);
-            }
-          };
-          req.onerror = () => {
-            clearTimeout(timer);
-            done(null);
-          };
-          req.onsuccess = (ev) => {
-            try {
-              const db = ev.target.result;
-              const tx = db.transaction(IDB_STORE, mode);
-              const store = tx.objectStore(IDB_STORE);
-              executor(store, (result) => {
-                clearTimeout(timer);
-                try { db.close(); } catch (_) {}
-                done(result);
-              });
-              tx.onerror = () => {
-                clearTimeout(timer);
-                done(null);
-              };
-            } catch (_) {
-              clearTimeout(timer);
-              done(null);
-            }
-          };
-        } catch (_) {
-          clearTimeout(timer);
-          done(null);
-        }
-      });
-    }
-
-    function idbGet(key) {
-      return idbRequest("readonly", (store, finish) => {
-        const getReq = store.get(key);
-        getReq.onsuccess = () => finish(getReq.result ?? null);
-        getReq.onerror = () => finish(null);
-      });
-    }
-
-    function idbSet(key, value) {
-      return idbRequest("readwrite", (store, finish) => {
-        const putReq = store.put(value, key);
-        putReq.onsuccess = () => finish(true);
-        putReq.onerror = () => finish(false);
-      });
-    }
-
-    /**
-     * iframe対応クリップボードコピー
-     */
-    function copyTextSafely(text) {
-      try {
-        const ta = document.createElement("textarea");
-        ta.value = text;
-        ta.setAttribute("readonly", "");
-        ta.style.position = "fixed";
-        ta.style.top = "-9999px";
-        ta.style.left = "-9999px";
-        document.body.appendChild(ta);
-        ta.select();
-        ta.setSelectionRange(0, text.length);
-        const ok = document.execCommand("copy");
-        document.body.removeChild(ta);
-        return ok;
-      } catch (_) {
-        return false;
-      }
-    }
-
-    /**
-     * =====================================================================
-     * ユーティリティ関数
-     * =====================================================================
-     */
-    function generateId() {
-      return "sk_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 8);
-    }
-
-    function formatYMD(dateObj) {
-      const y = dateObj.getFullYear();
-      const m = String(dateObj.getMonth() + 1).padStart(2, "0");
-      const d = String(dateObj.getDate()).padStart(2, "0");
-      return `${y}-${m}-${d}`;
-    }
-
-    function makeOffsetYMD(daysOffset) {
-      const d = new Date();
-      d.setHours(0, 0, 0, 0);
-      d.setDate(d.getDate() + daysOffset);
-      return formatYMD(d);
-    }
-
-    function makeOffsetISO(minutesAgo) {
-      return new Date(Date.now() - minutesAgo * 60 * 1000).toISOString();
-    }
-
-    /**
-     * ISO形式・日本時間文字列（YYYY-MM-DD HH:mm:ss）のどちらでも正確に比較できるタイムスタンプ取得
-     */
-    function parseTimeMs(val) {
-      if (!val) return 0;
-      const s = String(val).trim();
-      const normalized = /^\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}/.test(s)
-        ? s.replace(" ", "T") + "+09:00"
-        : s.replace(/\//g, "-");
-      const ms = Date.parse(normalized);
-      return Number.isNaN(ms) ? 0 : ms;
-    }
-
-    function getDueDateFromMode(mode, customVal) {
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-      if (mode === "today") return formatYMD(today);
-      if (mode === "tomorrow") {
-        today.setDate(today.getDate() + 1);
-        return formatYMD(today);
-      }
-      if (mode === "weekend") {
-        // 次の土曜日（今日が土曜なら今日、日曜なら今日）
-        const day = today.getDay();
-        const diff = day === 0 ? 0 : (6 - day);
-        today.setDate(today.getDate() + diff);
-        return formatYMD(today);
-      }
-      if (mode === "custom") return customVal || "";
-      return "";
-    }
-
-    function formatShortMD(ymd) {
-      if (!ymd) return "";
-      const parts = ymd.split("-").map(Number);
-      if (parts.length !== 3 || parts.some(isNaN)) return ymd;
-      const dt = new Date(parts[0], parts[1] - 1, parts[2]);
-      const weekdays = ["日", "月", "火", "水", "木", "金", "土"];
-      return `${parts[1]}/${parts[2]}(${weekdays[dt.getDay()]})`;
-    }
-
-    function getDueBadgeInfo(dueDate) {
-      if (!dueDate) return null;
-      const parts = dueDate.split("-").map(Number);
-      if (parts.length !== 3 || parts.some(isNaN)) {
-        return { label: dueDate, cls: "bg-slate-100 text-slate-600" };
-      }
-      const target = new Date(parts[0], parts[1] - 1, parts[2]);
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-      const diffDays = Math.round((target - today) / (1000 * 60 * 60 * 24));
-      const mdLabel = formatShortMD(dueDate);
-
-      if (diffDays < 0) return { label: `期限切れ ${mdLabel}`, cls: "bg-red-100 text-red-700" };
-      if (diffDays === 0) return { label: "今日まで", cls: "bg-rose-100 text-rose-700" };
-      if (diffDays === 1) return { label: "明日まで", cls: "bg-amber-100 text-amber-700" };
-      return { label: `${mdLabel}まで`, cls: "bg-slate-100 text-slate-600" };
-    }
-
-    function resolveSeasonKey(themeMode) {
-      if (themeMode && themeMode !== "auto" && SEASON_THEMES[themeMode]) {
-        return themeMode;
-      }
-      const month = new Date().getMonth() + 1;
-      if (month >= 3 && month <= 5) return "spring";
-      if (month >= 6 && month <= 8) return "summer";
-      if (month >= 9 && month <= 11) return "autumn";
-      return "winter";
-    }
-
-    /**
-     * =====================================================================
-     * サンプルデータ生成＆旧データ移行
-     * =====================================================================
-     */
-    function createSampleItems() {
-      const a0 = state.config.authors[0] || "自分";
-      const a1 = state.config.authors[1] || "パートナー";
-
-      return [
-        {
-          id: generateId(),
-          text: "牛乳",
-          quantity: "2",
-          note: "低脂肪ではない方（賞味期限が長いもの）",
-          dueDate: makeOffsetYMD(0),
-          author: a0,
-          completed: false,
-          createdAt: makeOffsetISO(15),
-          updatedAt: makeOffsetISO(15),
-          synced: false
-        },
-        {
-          id: generateId(),
-          text: "たまご",
-          quantity: "1",
-          note: "10個入り・MかLサイズ",
-          dueDate: makeOffsetYMD(0),
-          author: a1,
-          completed: false,
-          createdAt: makeOffsetISO(40),
-          updatedAt: makeOffsetISO(40),
-          synced: false
-        },
-        {
-          id: generateId(),
-          text: "鶏むね肉",
-          quantity: "2",
-          note: "特売なら買う",
-          dueDate: makeOffsetYMD(1),
-          author: a0,
-          completed: false,
-          createdAt: makeOffsetISO(95),
-          updatedAt: makeOffsetISO(95),
-          synced: false
-        },
-        {
-          id: generateId(),
-          text: "トイレットペーパー",
-          quantity: "1",
-          note: "ダブル・12ロール",
-          dueDate: makeOffsetYMD(3),
-          author: a1,
-          completed: false,
-          createdAt: makeOffsetISO(180),
-          updatedAt: makeOffsetISO(180),
-          synced: false
-        },
-        {
-          id: generateId(),
-          text: "洗濯用洗剤",
-          quantity: "1",
-          note: "詰め替え用（特大サイズ）",
-          dueDate: "",
-          author: a0,
-          completed: false,
-          createdAt: makeOffsetISO(300),
-          updatedAt: makeOffsetISO(300),
-          synced: false
-        },
-        {
-          id: generateId(),
-          text: "食パン",
-          quantity: "1",
-          note: "6枚切り",
-          dueDate: makeOffsetYMD(0),
-          author: a1,
-          completed: true,
-          createdAt: makeOffsetISO(420),
-          updatedAt: makeOffsetISO(60),
-          synced: false
-        },
-        {
-          id: generateId(),
-          text: "玉ねぎ",
-          quantity: "3",
-          note: "新玉ねぎがあればそちら",
-          dueDate: makeOffsetYMD(-1),
-          author: a0,
-          completed: true,
-          createdAt: makeOffsetISO(1440),
-          updatedAt: makeOffsetISO(120),
-          synced: false
-        }
-      ];
-    }
-
-    function normalizeNumericQuantity(rawQty) {
-      const s = String(rawQty || "").trim();
-      if (!s) return "";
-      if (/^\d+$/.test(s)) return s;
-      const m = s.match(/^(\d+)/);
-      return m ? m[1] : "";
-    }
-
-    function migrateLegacyItems(items) {
-      const legacySampleMap = {
-        "牛乳 2本": ["牛乳", "2", ""],
-        "たまご 1パック": ["たまご", "1", "10個入り"],
-        "鶏むね肉 2枚（特売なら）": ["鶏むね肉", "2", "特売なら買う"],
-        "トイレットペーパー 12ロール": ["トイレットペーパー", "1", "12ロール"],
-        "洗濯用洗剤 詰め替え": ["洗濯用洗剤", "1", "詰め替え用"],
-        "食パン 6枚切り": ["食パン", "1", "6枚切り"],
-        "玉ねぎ 1袋": ["玉ねぎ", "3", ""]
-      };
-      return items
-        .filter((item) => item && typeof item === "object" && item.text)
-        .map((item) => {
-          const mapped = legacySampleMap[item.text];
-          if (mapped && !item.quantity) {
-            return { ...item, text: mapped[0], quantity: mapped[1], note: item.note || mapped[2] };
-          }
-          const rawQty = String(item.quantity || "").trim();
-          const numQty = normalizeNumericQuantity(rawQty);
-          let note = typeof item.note === "string" ? item.note : "";
-          // 旧データで数量欄に「2枚（特売なら）」等のメモ文字が入っていた場合は備考へ退避
-          if (rawQty && rawQty !== numQty && !note) {
-            const extraText = rawQty.replace(/^\d+\s*/, "").trim();
-            if (extraText && !/^(本|個|枚|袋|パック|箱|缶|束|玉|切|丁|尾)$/.test(extraText)) {
-              note = extraText;
-            }
-          }
-          return { ...item, quantity: numQty, note };
-        });
-    }
-
-    /**
-     * =====================================================================
-     * 4重永続化（URLパラメータ / 埋め込みJSON / localStorage / IndexedDB）
-     * =====================================================================
-     */
-    function readEmbeddedConfig() {
-      try {
-        const el = document.getElementById("shiki-embedded-config");
-        if (!el || !el.textContent.trim()) return {};
-        return JSON.parse(el.textContent);
-      } catch (_) {
-        return {};
-      }
-    }
-
-    function readUrlConfig() {
-      try {
-        const params = new URLSearchParams(window.location.search);
-        const out = {};
-        if (params.get("gas")) out.gasUrl = params.get("gas").trim();
-        if (params.get("sheet")) out.sheetUrl = params.get("sheet").trim();
-        const a1 = params.get("a1");
-        const a2 = params.get("a2");
-        if (a1 || a2) {
-          out.authors = [a1 || "自分", a2 || "パートナー"];
-        }
-        if (params.get("theme") && THEME_CYCLE.includes(params.get("theme"))) {
-          out.theme = params.get("theme");
-        }
-        return out;
-      } catch (_) {
-        return {};
-      }
-    }
-
-    async function loadPersistedState() {
-      const embedded = readEmbeddedConfig();
-      const fromUrl = readUrlConfig();
-
-      let lsConfig = null;
-      try {
-        const raw = safeStorageGet(STORAGE_KEYS.config);
-        if (raw) lsConfig = JSON.parse(raw);
-      } catch (_) {}
-
-      const idbConfig = await idbGet(STORAGE_KEYS.config);
-
-      // 優先順位：URLパラメータ > localStorage > IndexedDB > 埋め込みJSON > デフォルト
-      const mergedConfig = {
-        gasUrl: "",
-        sheetUrl: "",
-        authors: ["自分", "パートナー"],
-        theme: "auto",
-        selectedAuthorIdx: 0,
-        ...(embedded || {}),
-        ...(idbConfig || {}),
-        ...(lsConfig || {}),
-        ...(fromUrl || {})
-      };
-
-      if (!Array.isArray(mergedConfig.authors) || mergedConfig.authors.length < 2) {
-        mergedConfig.authors = ["自分", "パートナー"];
-      }
-      mergedConfig.selectedAuthorIdx = mergedConfig.selectedAuthorIdx === 1 ? 1 : 0;
-      state.config = mergedConfig;
-      state.selectedAuthorIdx = mergedConfig.selectedAuthorIdx;
-
-      // アイテム読み込み
-      let loadedItems = null;
-      try {
-        const rawItems = safeStorageGet(STORAGE_KEYS.items);
-        if (rawItems) loadedItems = JSON.parse(rawItems);
-      } catch (_) {}
-      if (!Array.isArray(loadedItems)) {
-        const idbItems = await idbGet(STORAGE_KEYS.items);
-        if (Array.isArray(idbItems)) loadedItems = idbItems;
-      }
-      state.items = Array.isArray(loadedItems) ? migrateLegacyItems(loadedItems) : [];
-
-      // 未送信キュー読み込み
-      let loadedOps = null;
-      try {
-        const rawOps = safeStorageGet(STORAGE_KEYS.pendingOps);
-        if (rawOps) loadedOps = JSON.parse(rawOps);
-      } catch (_) {}
-      if (!Array.isArray(loadedOps)) {
-        const idbOps = await idbGet(STORAGE_KEYS.pendingOps);
-        if (Array.isArray(idbOps)) loadedOps = idbOps;
-      }
-      state.pendingOps = Array.isArray(loadedOps) ? loadedOps : [];
-
-      // GAS未連携かつリストが空＆初回表示時はサンプルデータを自動投入
-      const seededFlag = safeStorageGet(STORAGE_KEYS.sampleSeeded) || (await idbGet(STORAGE_KEYS.sampleSeeded));
-      if (!state.config.gasUrl && state.items.length === 0 && !seededFlag) {
-        state.items = createSampleItems();
-        safeStorageSet(STORAGE_KEYS.sampleSeeded, "1");
-        await idbSet(STORAGE_KEYS.sampleSeeded, "1");
-        await persistItems();
-      }
-
-      await persistConfig();
-    }
-
-    async function persistConfig() {
-      safeStorageSet(STORAGE_KEYS.config, JSON.stringify(state.config));
-      await idbSet(STORAGE_KEYS.config, state.config);
-    }
-
-    async function persistItems() {
-      safeStorageSet(STORAGE_KEYS.items, JSON.stringify(state.items));
-      await idbSet(STORAGE_KEYS.items, state.items);
-    }
-
-    async function persistPendingOps() {
-      safeStorageSet(STORAGE_KEYS.pendingOps, JSON.stringify(state.pendingOps));
-      await idbSet(STORAGE_KEYS.pendingOps, state.pendingOps);
-      updateSyncStatusIndicator();
-    }
-
-    /**
-     * =====================================================================
-     * 四季テーマ適用・浮遊モチーフ・高精細アイコン＆Manifest生成
-     * =====================================================================
-     */
-    function applyTheme() {
-      const seasonKey = resolveSeasonKey(state.config.theme);
-      const t = SEASON_THEMES[seasonKey];
-      const root = document.documentElement;
-
-      root.style.setProperty("--bg-from", t.bgFrom);
-      root.style.setProperty("--bg-via", t.bgVia);
-      root.style.setProperty("--bg-to", t.bgTo);
-      root.style.setProperty("--accent", t.accent);
-      root.style.setProperty("--accent-end", t.accentEnd || t.accent);
-      root.style.setProperty("--accent-soft", t.accentSoft);
-      root.style.setProperty("--accent-border", t.accentBorder);
-      root.style.setProperty("--accent-text", t.accentText);
-
-      const metaTheme = document.querySelector('meta[name="theme-color"]');
-      if (metaTheme) metaTheme.setAttribute("content", t.themeColor);
-
-      const themeIcon = document.getElementById("theme-icon");
-      const themeLabel = document.getElementById("theme-label");
-      if (themeIcon) themeIcon.textContent = t.icon;
-      if (themeLabel) {
-        themeLabel.textContent = state.config.theme === "auto" ? `自動(${t.label})` : t.label;
-      }
-
-      renderFloatingParticles(t.particles);
-      generateDynamicAppIconAndManifest(t);
-    }
-
-    function renderFloatingParticles(symbols) {
-      const layer = document.getElementById("floating-layer");
-      if (!layer) return;
-      layer.innerHTML = "";
-      const count = 10;
-      for (let i = 0; i < count; i++) {
-        const span = document.createElement("span");
-        span.className = "shiki-particle";
-        span.textContent = symbols[i % symbols.length];
-        span.style.left = `${(i * 10 + Math.random() * 6).toFixed(1)}%`;
-        span.style.fontSize = `${13 + (i % 4) * 4}px`;
-        span.style.animationDuration = `${12 + (i % 5) * 3.2}s`;
-        span.style.animationDelay = `${-(i * 1.9).toFixed(1)}s`;
-        span.style.setProperty("--p-opacity", (0.28 + (i % 3) * 0.12).toFixed(2));
-        span.style.setProperty("--p-drift", `${(i % 2 === 0 ? 1 : -1) * (18 + (i % 4) * 10)}px`);
-        span.style.setProperty("--p-rot", `${(i % 2 === 0 ? 1 : -1) * (180 + i * 25)}deg`);
-        layer.appendChild(span);
-      }
-    }
-
-    function generateDynamicAppIconAndManifest(themeObj) {
-      try {
-        const size = 512;
-        const cx = size / 2;
-        const cy = size / 2;
-        const canvas = document.createElement("canvas");
-        canvas.width = size;
-        canvas.height = size;
-        const ctx = canvas.getContext("2d");
-        if (!ctx) return;
-
-        // 1. フルブリードの多段階グラデーション背景（iOSホーム画面での角丸マスク時に余白が出ない設計）
-        const bgGrad = ctx.createLinearGradient(0, 0, size, size);
-        bgGrad.addColorStop(0, themeObj.iconGradStart || themeObj.accent);
-        bgGrad.addColorStop(0.52, themeObj.iconGradMid || themeObj.accent);
-        bgGrad.addColorStop(1, themeObj.iconGradEnd || themeObj.accentEnd || themeObj.accent);
-        ctx.fillStyle = bgGrad;
-        ctx.fillRect(0, 0, size, size);
-
-        // 2. 左上からの柔らかな環境光（ガラスのような奥行き感）
-        const glowGrad = ctx.createRadialGradient(size * 0.24, size * 0.2, 20, size * 0.28, size * 0.28, size * 0.78);
-        glowGrad.addColorStop(0, "rgba(255, 255, 255, 0.34)");
-        glowGrad.addColorStop(0.55, "rgba(255, 255, 255, 0.06)");
-        glowGrad.addColorStop(1, "rgba(0, 0, 0, 0.08)");
-        ctx.fillStyle = glowGrad;
-        ctx.fillRect(0, 0, size, size);
-
-        // 3. 和モダンの繊細な二重円フレーム
-        ctx.save();
-        ctx.strokeStyle = "rgba(255, 255, 255, 0.24)";
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.arc(cx, cy, 202, 0, Math.PI * 2);
-        ctx.stroke();
-
-        ctx.strokeStyle = "rgba(255, 255, 255, 0.12)";
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.arc(cx, cy, 184, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.restore();
-
-        // 4. 四季の四弁花（花菱モダン紋）を描画するヘルパー
-        const drawPetal = (angleRad, innerR, outerR, halfWidth, fillStyle) => {
-          ctx.save();
-          ctx.translate(cx, cy);
-          ctx.rotate(angleRad);
-          ctx.beginPath();
-          ctx.moveTo(0, -outerR);
-          ctx.bezierCurveTo(
-            halfWidth, -(outerR - (outerR - innerR) * 0.34),
-            halfWidth, -(innerR + (outerR - innerR) * 0.22),
-            0, -innerR
-          );
-          ctx.bezierCurveTo(
-            -halfWidth, -(innerR + (outerR - innerR) * 0.22),
-            -halfWidth, -(outerR - (outerR - innerR) * 0.34),
-            0, -outerR
-          );
-          ctx.closePath();
-          ctx.fillStyle = fillStyle;
-          ctx.fill();
-          ctx.restore();
-        };
-
-        // 斜め45度の淡い重なり花弁（四季の移ろいを表現）
-        for (let i = 0; i < 4; i++) {
-          drawPetal(Math.PI / 4 + (i * Math.PI) / 2, 24, 138, 36, "rgba(255, 255, 255, 0.26)");
-        }
-
-        // メインの4弁（上下左右に均整のとれた純白のグラデーション弁）
-        ctx.save();
-        ctx.shadowColor = "rgba(15, 23, 42, 0.16)";
-        ctx.shadowBlur = 18;
-        ctx.shadowOffsetY = 6;
-        for (let i = 0; i < 4; i++) {
-          const alpha = i % 2 === 0 ? 0.98 : 0.9;
-          drawPetal((i * Math.PI) / 2, 18, 166, 48, `rgba(255, 255, 255, ${alpha})`);
-        }
-        ctx.restore();
-
-        // 5. 中心の真珠ドット＆光輪
-        ctx.save();
-        ctx.fillStyle = "rgba(255, 255, 255, 0.32)";
-        ctx.beginPath();
-        ctx.arc(cx, cy, 32, 0, Math.PI * 2);
-        ctx.fill();
-
-        const centerGrad = ctx.createRadialGradient(cx - 5, cy - 5, 2, cx, cy, 20);
-        centerGrad.addColorStop(0, "#ffffff");
-        centerGrad.addColorStop(1, "rgba(255, 255, 255, 0.88)");
-        ctx.fillStyle = centerGrad;
-        ctx.beginPath();
-        ctx.arc(cx, cy, 18, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-
-        const pngUrl = canvas.toDataURL("image/png");
-
-        const setLink = (rel, href, sizes) => {
-          let link = document.querySelector(`link[rel="${rel}"]`);
-          if (!link) {
-            link = document.createElement("link");
-            link.rel = rel;
-            document.head.appendChild(link);
-          }
-          if (sizes) link.sizes = sizes;
-          link.href = href;
-        };
-        setLink("apple-touch-icon", pngUrl, "512x512");
-        setLink("icon", pngUrl, "512x512");
-
-        if (window.Blob && window.URL && typeof window.URL.createObjectURL === "function") {
-          const manifest = {
-            name: "Shiki - 買い物リスト",
-            short_name: "Shiki",
-            display: "standalone",
-            background_color: themeObj.bgFrom,
-            theme_color: themeObj.accent,
-            icons: [{ src: pngUrl, sizes: "512x512", type: "image/png", purpose: "any maskable" }]
-          };
-          const blob = new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" });
-          if (state.lastManifestUrl) {
-            try { URL.revokeObjectURL(state.lastManifestUrl); } catch (_) {}
-          }
-          const manifestUrl = URL.createObjectURL(blob);
-          state.lastManifestUrl = manifestUrl;
-          setLink("manifest", manifestUrl);
-        }
-      } catch (_) {
-        // 一部サンドボックス環境での制限時は静かにスキップ
-      }
-    }
-
-    /**
-     * =====================================================================
-     * Google Apps Script 双方向同期エンジン
-     * =====================================================================
-     */
-    function buildGasPayload(action, itemObj, extra = {}) {
-      const nowIso = new Date().toISOString();
-      return {
-        action: action,
-        id: itemObj?.id || "",
-        item: itemObj?.text || "",
-        name: itemObj?.text || "",
-        text: itemObj?.text || "",
-        quantity: itemObj?.quantity || "",
-        qty: itemObj?.quantity || "",
-        note: itemObj?.note || "",
-        memo: itemObj?.note || "",
-        due: itemObj?.dueDate || "指定なし",
-        dueDate: itemObj?.dueDate || "",
-        deadline: itemObj?.dueDate || "",
-        author: itemObj?.author || "",
-        user: itemObj?.author || "",
-        status: itemObj?.completed ? "買物済" : "未購入",
-        completed: Boolean(itemObj?.completed),
-        createdAt: itemObj?.createdAt || nowIso,
-        updatedAt: itemObj?.updatedAt || nowIso,
-        timestamp: itemObj?.updatedAt || itemObj?.createdAt || nowIso,
-        ...extra
-      };
-    }
-
-    async function postPayloadToGas(payload) {
-      const gasUrl = (state.config.gasUrl || "").trim();
-      if (!gasUrl) return { ok: false, reason: "no_url" };
-
-      try {
-        // GASのCORS制約を回避するため text/plain でJSONをPOST
-        const res = await fetch(gasUrl, {
-          method: "POST",
-          headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify(payload),
-          redirect: "follow"
-        });
-        const text = await res.text();
-        let data = {};
-        try {
-          data = JSON.parse(text);
-        } catch (_) {
-          data = { ok: res.ok };
-        }
-        if (data.spreadsheetUrl && data.spreadsheetUrl !== state.config.sheetUrl) {
-          state.config.sheetUrl = data.spreadsheetUrl;
-          await persistConfig();
-          updateSyncStatusIndicator();
-        }
-        return { ok: data.ok !== false && res.ok, data };
-      } catch (err) {
-        return { ok: false, error: String(err) };
-      }
-    }
-
-    async function sendToGAS(action, itemObj, extra = {}, options = { enqueueOnFail: true }) {
-      const gasUrl = (state.config.gasUrl || "").trim();
-      if (!gasUrl) return { ok: false, skipped: true };
-
-      const payload = buildGasPayload(action, itemObj, extra);
-      const res = await postPayloadToGas(payload);
-
-      if (!res.ok && options.enqueueOnFail && action !== "ping") {
-        state.pendingOps.push({
-          opId: generateId(),
-          action,
-          payload,
-          createdAt: new Date().toISOString()
-        });
-        await persistPendingOps();
-      }
-      return res;
-    }
-
-    async function flushPendingOps() {
-      if (!state.config.gasUrl || state.pendingOps.length === 0) return { flushed: 0 };
-      if (typeof navigator !== "undefined" && navigator.onLine === false) return { flushed: 0 };
-
-      let flushed = 0;
-      const remaining = [];
-      let networkFailed = false;
-
-      for (const op of state.pendingOps) {
-        if (networkFailed) {
-          remaining.push(op);
-          continue;
-        }
-        const res = await postPayloadToGas(op.payload);
-        if (res.ok) {
-          flushed++;
-          if (op.payload && op.payload.id) {
-            const target = state.items.find((it) => it.id === op.payload.id);
-            if (target) target.synced = true;
-          }
-        } else {
-          remaining.push(op);
-          // 通信不能時は残りのキューを順番維持したまま早期中断
-          networkFailed = true;
-        }
-      }
-
-      state.pendingOps = remaining;
-      await persistItems();
-      await persistPendingOps();
-      return { flushed };
-    }
-
-    async function syncFromGAS({ silent = false } = {}) {
-      const gasUrl = (state.config.gasUrl || "").trim();
-      if (!gasUrl || state.isSyncing) return { ok: false, skipped: true };
-
-      state.isSyncing = true;
-      const syncIcon = document.getElementById("list-sync-icon");
-      if (syncIcon) syncIcon.classList.add("animate-spin");
-
-      try {
-        // 先に未送信キューがあれば消化する
-        if (state.pendingOps.length > 0) {
-          await flushPendingOps();
-        }
-
-        const sep = gasUrl.includes("?") ? "&" : "?";
-        const res = await fetch(`${gasUrl}${sep}t=${Date.now()}`, {
-          method: "GET",
-          redirect: "follow"
-        });
-        const text = await res.text();
-        let data = {};
-        try {
-          data = JSON.parse(text);
-        } catch (_) {
-          throw new Error("GASからの応答をJSONとして解析できませんでした");
-        }
-
-        if (!res.ok || data.ok === false || !Array.isArray(data.items)) {
-          throw new Error(data.error || "GAS同期に失敗しました");
-        }
-
-        if (data.spreadsheetUrl && data.spreadsheetUrl !== state.config.sheetUrl) {
-          state.config.sheetUrl = data.spreadsheetUrl;
-          await persistConfig();
-        }
-
-        // 未送信キューを時系列順に評価し、各IDの最終状態（追加/編集 vs 削除）を正確に保護
-        // （オフライン時の「削除→元に戻す」で復元アイテムが消える競合を防止）
-        const pendingUpsertIds = new Set();
-        const pendingDeleteIds = new Set();
-        state.pendingOps.forEach((op) => {
-          if (op.action === "delete" && op.payload?.id) {
-            const idStr = String(op.payload.id);
-            pendingUpsertIds.delete(idStr);
-            pendingDeleteIds.add(idStr);
-          } else if (op.action === "bulk_delete" && Array.isArray(op.payload?.ids)) {
-            op.payload.ids.forEach((did) => {
-              const idStr = String(did);
-              pendingUpsertIds.delete(idStr);
-              pendingDeleteIds.add(idStr);
-            });
-          } else if (op.payload?.id) {
-            const idStr = String(op.payload.id);
-            pendingDeleteIds.delete(idStr);
-            pendingUpsertIds.add(idStr);
-          }
-        });
-        const mergedMap = new Map();
-
-        data.items.forEach((r) => {
-          const textVal = String(r.text || r.item || r.name || "").trim();
-          if (!textVal) return;
-          const id = String(r.id || generateId());
-          if (pendingDeleteIds.has(id)) return;
-          const st = String(r.status || "").trim();
-          const completed =
-            typeof r.completed === "boolean"
-              ? r.completed
-              : st === "買物済" || st === "購入済" || st === "完了" || st === "TRUE" || st === "true";
-          const rawDue = String(r.dueDate || r.due || "").trim();
-
-          mergedMap.set(id, {
-            id,
-            text: textVal,
-            quantity: normalizeNumericQuantity(r.quantity || r.qty || ""),
-            note: String(r.note || r.memo || "").trim(),
-            dueDate: rawDue === "指定なし" ? "" : rawDue,
-            author: String(r.author || r.user || state.config.authors[0]),
-            completed,
-            createdAt: r.createdAt || r.timestamp || new Date().toISOString(),
-            updatedAt: r.updatedAt || r.timestamp || new Date().toISOString(),
-            synced: true
-          });
-        });
-
-        // 未送信のローカル追加・編集項目を上書き保持
-        state.items.forEach((localItem) => {
-          if (pendingUpsertIds.has(localItem.id) && !pendingDeleteIds.has(localItem.id)) {
-            mergedMap.set(localItem.id, localItem);
-          }
-        });
-
-        state.items = Array.from(mergedMap.values());
-        await persistItems();
-        renderAllViews();
-
-        if (!silent) showToast("スプレッドシートと同期しました");
-        return {
-          ok: true,
-          count: state.items.length,
-          sheetName: data.sheetName || "",
-          migrated: data.migrated || ""
-        };
-      } catch (err) {
-        if (!silent) showToast("同期に失敗しました（URL・公開設定を確認してください）");
-        return { ok: false, error: String(err) };
-      } finally {
-        state.isSyncing = false;
-        if (syncIcon) syncIcon.classList.remove("animate-spin");
-        updateSyncStatusIndicator();
-      }
-    }
-
-    /**
-     * 端末内の全アイテムをスプレッドシートへ一括反映（Upsert）
-     */
-    async function pushAllItemsToGAS({ silent = false } = {}) {
-      const gasUrl = (state.config.gasUrl || "").trim();
-      if (!gasUrl) {
-        if (!silent) showToast("先にGASウェブアプリURLを設定してください");
-        return { ok: false };
-      }
-      if (state.items.length === 0) {
-        if (!silent) showToast("送信するアイテムが端末内にありません");
-        return { ok: true, pushed: 0 };
-      }
-
-      const payloadItems = state.items.map((it) => buildGasPayload("add", it));
-      const res = await sendToGAS("sync_all", null, { items: payloadItems }, { enqueueOnFail: false });
-      if (res.ok) {
-        state.items.forEach((it) => { it.synced = true; });
-        state.pendingOps = [];
-        await persistItems();
-        await persistPendingOps();
-        renderAllViews();
-        if (!silent) showToast(`端末内の ${state.items.length} 件をスプレッドシートへ反映しました`);
-        return { ok: true, pushed: state.items.length, data: res.data };
-      } else {
-        if (!silent) showToast("一括反映に失敗しました（GASを最新v2.6で再デプロイしてください）");
-        return { ok: false };
-      }
-    }
-
-    /**
-     * =====================================================================
-     * トースト＆確認モーダル（alert/confirm 禁止対応）
-     * =====================================================================
-     */
-    function showToast(message, options = {}) {
-      const container = document.getElementById("toast-container");
-      if (!container) return;
-
-      // 連続タップ時にトーストが画面を覆わないよう最新2件までに制限
-      while (container.children.length >= 2) {
-        container.firstElementChild.remove();
-      }
-
-      const toast = document.createElement("div");
-      toast.className = "pointer-events-auto max-w-md w-full bg-slate-900/95 text-white rounded-2xl shadow-lg px-4 py-3 flex items-center justify-between gap-3 text-xs font-medium transition-all duration-200";
-
-      const msgSpan = document.createElement("span");
-      msgSpan.className = "leading-snug";
-      msgSpan.textContent = message;
-      toast.appendChild(msgSpan);
-
-      if (options.actionLabel && typeof options.onAction === "function") {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "shrink-0 px-2.5 py-1 rounded-xl bg-white/15 hover:bg-white/25 font-bold text-rose-200";
-        btn.textContent = options.actionLabel;
-        btn.addEventListener("click", () => {
-          options.onAction();
-          toast.remove();
-        });
-        toast.appendChild(btn);
-      }
-
-      container.appendChild(toast);
-      const duration = options.duration || (options.actionLabel ? 4500 : 2800);
-      setTimeout(() => {
-        toast.style.opacity = "0";
-        toast.style.transform = "translateY(8px)";
-        setTimeout(() => toast.remove(), 220);
-      }, duration);
-    }
-
-    let confirmResolver = null;
-    function showConfirmModal(title, message, okLabel = "実行する") {
-      const modal = document.getElementById("confirm-modal");
-      document.getElementById("confirm-modal-title").textContent = title;
-      document.getElementById("confirm-modal-message").textContent = message;
-      document.getElementById("confirm-modal-ok").textContent = okLabel;
-      modal.classList.remove("hidden");
-
-      return new Promise((resolve) => {
-        confirmResolver = resolve;
-      });
-    }
-
-    function closeConfirmModal(result) {
-      document.getElementById("confirm-modal").classList.add("hidden");
-      if (confirmResolver) {
-        const r = confirmResolver;
-        confirmResolver = null;
-        r(result);
-      }
-    }
-
-    /**
-     * =====================================================================
-     * UI描画関数群
-     * =====================================================================
-     */
-    function switchTab(tabName) {
-      state.activeTab = tabName;
-      const inputView = document.getElementById("tab-input-view");
-      const listView = document.getElementById("tab-list-view");
-      const navInput = document.getElementById("nav-tab-input");
-      const navList = document.getElementById("nav-tab-list");
-
-      if (tabName === "list") {
-        inputView.classList.add("hidden");
-        listView.classList.remove("hidden");
-        navInput.classList.remove("nav-active");
-        navInput.classList.add("text-slate-400");
-        navList.classList.add("nav-active");
-        navList.classList.remove("text-slate-400");
-        renderShoppingList();
-        if (state.config.gasUrl) {
-          syncFromGAS({ silent: true });
-        }
-      } else {
-        listView.classList.add("hidden");
-        inputView.classList.remove("hidden");
-        navList.classList.remove("nav-active");
-        navList.classList.add("text-slate-400");
-        navInput.classList.add("nav-active");
-        navInput.classList.remove("text-slate-400");
-        renderRecentList();
-      }
-    }
-
-    function toggleClearInputBtn() {
-      const itemVal = document.getElementById("item-input").value;
-      const qtyVal = document.getElementById("qty-input").value;
-      const noteVal = document.getElementById("note-input").value;
-      const btn = document.getElementById("clear-input-btn");
-      if (itemVal.length > 0 || qtyVal.length > 0 || noteVal.length > 0) btn.classList.remove("hidden");
-      else btn.classList.add("hidden");
-    }
-
-    function updateDueButtonsUI() {
-      const wrap = document.getElementById("custom-date-wrap");
-      const dateInput = document.getElementById("custom-date-input");
-
-      if (state.selectedDueMode === "custom") {
-        wrap.classList.remove("hidden");
-        if (!dateInput.value) dateInput.value = formatYMD(new Date());
-      } else {
-        wrap.classList.add("hidden");
-      }
-
-      document.querySelectorAll(".due-mode-btn").forEach((btn) => {
-        const mode = btn.getAttribute("data-due-mode");
-        const isActive = mode === state.selectedDueMode;
-        const checkMark = btn.querySelector(".due-check");
-
-        btn.setAttribute("aria-pressed", String(isActive));
-        if (isActive) {
-          btn.classList.add("chip-active");
-          btn.classList.remove("chip-inactive");
-          if (checkMark) checkMark.classList.remove("hidden");
-        } else {
-          btn.classList.remove("chip-active");
-          btn.classList.add("chip-inactive");
-          if (checkMark) checkMark.classList.add("hidden");
-        }
-      });
-
-      // 選択中の期限を見出し右のバッジに分かりやすく明示
-      const pill = document.getElementById("due-selected-pill");
-      if (pill) {
-        const computedYmd = getDueDateFromMode(state.selectedDueMode, dateInput ? dateInput.value : "");
-        const modeNames = {
-          none: "指定なし",
-          today: "今日",
-          tomorrow: "明日",
-          weekend: "今週末",
-          custom: "日付指定"
-        };
-        if (state.selectedDueMode === "none" || !computedYmd) {
-          pill.textContent = "選択中：指定なし";
-          pill.className = "inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-500 border border-slate-200/80";
-        } else {
-          const shortDate = formatShortMD(computedYmd);
-          const prefix = state.selectedDueMode === "custom" ? shortDate : `${modeNames[state.selectedDueMode]}・${shortDate}`;
-          pill.textContent = `選択中：${prefix}`;
-          pill.className = "shiki-accent-pill inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold border";
-        }
-      }
-    }
-
-    function updateAuthorButtonsUI() {
-      const name0 = state.config.authors[0] || "自分";
-      const name1 = state.config.authors[1] || "パートナー";
-      const btn0 = document.getElementById("author-btn-0");
-      const btn1 = document.getElementById("author-btn-1");
-      const label0 = document.getElementById("author-label-0");
-      const label1 = document.getElementById("author-label-1");
-      const check0 = document.getElementById("author-check-0");
-      const check1 = document.getElementById("author-check-1");
-      const selectedPill = document.getElementById("author-selected-pill");
-
-      if (label0) label0.textContent = name0;
-      if (label1) label1.textContent = name1;
-
-      const applyAuthorState = (btn, checkEl, isActive) => {
-        btn.setAttribute("aria-pressed", String(isActive));
-        if (isActive) {
-          btn.classList.add("chip-active");
-          btn.classList.remove("chip-inactive");
-          if (checkEl) {
-            checkEl.textContent = "✓";
-            checkEl.className = "w-4 h-4 rounded-full bg-white/25 border border-white/70 text-white inline-flex items-center justify-center text-[10px] font-extrabold shrink-0 transition-all";
-          }
-        } else {
-          btn.classList.remove("chip-active");
-          btn.classList.add("chip-inactive");
-          if (checkEl) {
-            checkEl.textContent = "";
-            checkEl.className = "w-4 h-4 rounded-full border border-slate-300 inline-flex items-center justify-center text-[10px] shrink-0 transition-all";
-          }
-        }
-      };
-
-      applyAuthorState(btn0, check0, state.selectedAuthorIdx === 0);
-      applyAuthorState(btn1, check1, state.selectedAuthorIdx === 1);
-
-      if (selectedPill) {
-        selectedPill.textContent = `選択中：${state.selectedAuthorIdx === 0 ? name0 : name1}`;
-      }
-    }
-
-    function updateSyncStatusIndicator() {
-      const hasGas = Boolean((state.config.gasUrl || "").trim());
-      const hasSheet = Boolean((state.config.sheetUrl || "").trim());
-      const pendingCount = state.pendingOps.length;
-
-      const badge = document.getElementById("sync-badge");
-      const badgeText = document.getElementById("sync-badge-text");
-      const submitText = document.getElementById("submit-btn-text");
-      const syncBtn = document.getElementById("list-sync-btn");
-      const sheetLink = document.getElementById("list-sheet-link");
-      const adminStatus = document.getElementById("admin-sync-status");
-      const pendingBox = document.getElementById("pending-ops-box");
-      const pendingCountEl = document.getElementById("pending-ops-count");
-
-      if (hasGas) {
-        badge.classList.remove("hidden");
-        badgeText.textContent = pendingCount > 0 ? `未送信 ${pendingCount}` : "シート連携";
-        submitText.textContent = "スプレッドシートへ登録";
-        syncBtn.classList.remove("hidden");
-        adminStatus.textContent = pendingCount > 0
-          ? `連携設定済み（未送信の変更が ${pendingCount} 件あります）`
-          : "Googleスプレッドシートと双方向連携中";
-      } else {
-        badge.classList.add("hidden");
-        submitText.textContent = "買い物リストへ追加";
-        syncBtn.classList.add("hidden");
-        adminStatus.textContent = "未連携（端末内保存モードで動作中）";
-      }
-
-      if (hasSheet) {
-        sheetLink.href = state.config.sheetUrl;
-        sheetLink.classList.remove("hidden");
-      } else {
-        sheetLink.classList.add("hidden");
-      }
-
-      if (pendingCount > 0) {
-        pendingBox.classList.remove("hidden");
-        pendingCountEl.textContent = String(pendingCount);
-      } else {
-        pendingBox.classList.add("hidden");
-      }
-    }
-
-    function updateNavBadges() {
-      const pendingItems = state.items.filter((i) => !i.completed);
-      const pendingCount = pendingItems.length;
-      const completedCount = state.items.length - pendingCount;
-
-      const navBadge = document.getElementById("nav-pending-badge");
-      if (pendingCount > 0) {
-        navBadge.textContent = pendingCount > 99 ? "99+" : String(pendingCount);
-        navBadge.classList.remove("hidden");
-      } else {
-        navBadge.classList.add("hidden");
-      }
-
-      document.getElementById("list-stat-pending").textContent = String(pendingCount);
-      document.getElementById("list-stat-completed").textContent = String(completedCount);
-
-      // 今日まで＆期限切れの未購入アイテム件数を強調表示
-      const todayYmd = formatYMD(new Date());
-      const urgentCount = pendingItems.filter((i) => i.dueDate && i.dueDate <= todayYmd).length;
-      const urgentBadge = document.getElementById("list-urgent-badge");
-      const urgentCountEl = document.getElementById("list-urgent-count");
-      if (urgentCount > 0) {
-        urgentCountEl.textContent = String(urgentCount);
-        urgentBadge.classList.remove("hidden");
-      } else {
-        urgentBadge.classList.add("hidden");
-      }
-
-      // お買い物進捗バーを更新
-      const progressWrap = document.getElementById("shopping-progress-wrap");
-      const progressBar = document.getElementById("shopping-progress-bar");
-      const progressText = document.getElementById("shopping-progress-text");
-      if (state.items.length > 0) {
-        const pct = Math.round((completedCount / state.items.length) * 100);
-        progressBar.style.width = `${pct}%`;
-        progressText.textContent = `${completedCount} / ${state.items.length}品 完了 (${pct}%)`;
-        progressWrap.classList.remove("hidden");
-      } else {
-        progressWrap.classList.add("hidden");
-      }
-
-      const clearBtn = document.getElementById("clear-completed-btn");
-      if (completedCount > 0) clearBtn.classList.remove("hidden");
-      else clearBtn.classList.add("hidden");
-    }
-
-    /**
-     * 主婦目線の重複買い防止：入力中の品目がすでに未購入リストにあれば警告表示
-     */
-    function checkDuplicateItemWarning() {
-      const box = document.getElementById("duplicate-warning");
-      const textEl = document.getElementById("duplicate-warning-text");
-      const raw = (document.getElementById("item-input").value || "").trim();
-
-      if (!raw) {
-        box.classList.add("hidden");
-        return;
-      }
-
-      const normInput = raw.normalize("NFKC").toLowerCase().replace(/\s+/g, "");
-      const matches = state.items.filter((item) => {
-        if (item.completed) return false;
-        const normExisting = (item.text || "").normalize("NFKC").toLowerCase().replace(/\s+/g, "");
-        if (!normExisting) return false;
-        return normExisting === normInput || (normInput.length >= 2 && (normExisting.includes(normInput) || normInput.includes(normExisting)));
-      });
-
-      if (matches.length === 0) {
-        box.classList.add("hidden");
-        return;
-      }
-
-      const labels = matches.slice(0, 2).map((m) => {
-        const qtyPart = m.quantity ? `（数量 ${m.quantity}）` : "";
-        return `「${m.text}${qtyPart}」`;
-      });
-      const more = matches.length > 2 ? ` ほか${matches.length - 2}件` : "";
-      textEl.textContent = `未購入リストにすでに ${labels.join("・")}${more} があります（重複買いにご注意ください）`;
-      box.classList.remove("hidden");
-    }
-
-    /**
-     * 主婦目線のLINE共有サポート：未購入リストを見やすいテキストで一括コピー
-     */
-    function handleCopyListText() {
-      const pending = state.items
-        .filter((i) => !i.completed)
-        .sort((a, b) => {
-          const da = a.dueDate || "9999-99-99";
-          const db = b.dueDate || "9999-99-99";
-          if (da !== db) return da.localeCompare(db);
-          return parseTimeMs(b.createdAt) - parseTimeMs(a.createdAt);
-        });
-
-      if (pending.length === 0) {
-        showToast("コピーできる未購入アイテムがありません");
-        return;
-      }
-
-      const lines = ["【買い物リスト】"];
-      pending.forEach((item) => {
-        let line = `・${item.text}`;
-        if (item.quantity) line += ` ×${item.quantity}`;
-        const dueInfo = getDueBadgeInfo(item.dueDate);
-        if (dueInfo) line += ` [${dueInfo.label}]`;
-        lines.push(line);
-        if (item.note) {
-          lines.push(`　└ ${item.note.replace(/\n+/g, " / ")}`);
-        }
-      });
-
-      const ok = copyTextSafely(lines.join("\n"));
-      showToast(ok ? `未購入 ${pending.length} 件をコピーしました（LINE等にそのまま貼れます）` : "コピーできませんでした");
-    }
-
-    function renderRecentList() {
-      const container = document.getElementById("recent-list-container");
-      container.innerHTML = "";
-
-      const recent = [...state.items]
-        .sort((a, b) => parseTimeMs(b.createdAt) - parseTimeMs(a.createdAt))
-        .slice(0, 4);
-
-      if (recent.length === 0) {
-        container.innerHTML = `<p class="text-xs text-slate-400 text-center py-3">まだ登録がありません</p>`;
-        return;
-      }
-
-      recent.forEach((item) => {
-        const row = document.createElement("div");
-        row.className = "flex items-center justify-between gap-2 bg-slate-50/85 rounded-2xl px-3.5 py-2.5 border border-slate-100";
-
-        const left = document.createElement("div");
-        left.className = "min-w-0 flex-1";
-
-        const titleLine = document.createElement("div");
-        titleLine.className = "flex items-center gap-1.5 flex-wrap";
-
-        const nameSpan = document.createElement("span");
-        nameSpan.className = `text-sm font-semibold truncate ${item.completed ? "line-through text-slate-400" : "text-slate-700"}`;
-        nameSpan.textContent = item.text;
-        titleLine.appendChild(nameSpan);
-
-        if (item.quantity) {
-          const qtySpan = document.createElement("span");
-          qtySpan.className = `inline-flex items-center gap-0.5 text-[11px] font-bold px-2 py-0.5 rounded-lg border ${
-            item.completed
-              ? "bg-slate-100 border-slate-200 text-slate-400 line-through"
-              : "bg-white border-slate-200 text-slate-600"
-          }`;
-          qtySpan.textContent = `数量 ${item.quantity}`;
-          titleLine.appendChild(qtySpan);
-        }
-
-        left.appendChild(titleLine);
-
-        if (item.note) {
-          const noteLine = document.createElement("p");
-          noteLine.className = `text-[11px] truncate mt-0.5 ${item.completed ? "text-slate-300" : "text-slate-500"}`;
-          noteLine.textContent = `📝 ${item.note}`;
-          left.appendChild(noteLine);
-        }
-
-        const metaLine = document.createElement("div");
-        metaLine.className = "flex items-center gap-1.5 mt-1 text-[10px] text-slate-400 flex-wrap";
-        const dueInfo = getDueBadgeInfo(item.dueDate);
-        if (dueInfo) {
-          const dueTag = document.createElement("span");
-          dueTag.className = `px-1.5 py-0.5 rounded-md font-semibold ${dueInfo.cls}`;
-          dueTag.textContent = dueInfo.label;
-          metaLine.appendChild(dueTag);
-        }
-
-        const authorSpan = document.createElement("span");
-        authorSpan.textContent = item.author || "";
-        metaLine.appendChild(authorSpan);
-
-        left.appendChild(metaLine);
-
-        const statusBtn = document.createElement("button");
-        statusBtn.type = "button";
-        statusBtn.className = `shrink-0 text-[11px] font-bold px-2.5 py-1 rounded-xl border transition-colors ${
-          item.completed
-            ? "bg-emerald-50 border-emerald-200 text-emerald-700"
-            : "bg-white border-slate-200 text-slate-500 hover:border-rose-200"
-        }`;
-        statusBtn.textContent = item.completed ? "買物済" : "未購入";
-        statusBtn.addEventListener("click", () => toggleItemCompleted(item.id));
-
-        row.appendChild(left);
-        row.appendChild(statusBtn);
-        container.appendChild(row);
-      });
-    }
-
-    function updateFilterButtonsUI() {
-      document.querySelectorAll(".filter-btn").forEach((btn) => {
-        const f = btn.getAttribute("data-filter");
-        if (f === state.filterStatus) {
-          btn.className = "filter-btn rounded-xl py-2 text-xs font-bold bg-white text-slate-800 shadow-sm transition-all";
-        } else {
-          btn.className = "filter-btn rounded-xl py-2 text-xs font-bold text-slate-500 hover:text-slate-700 transition-all";
-        }
-      });
-    }
-
-    function renderShoppingList() {
-      updateFilterButtonsUI();
-      const container = document.getElementById("shopping-list-container");
-      const emptyEl = document.getElementById("list-empty-state");
-      container.innerHTML = "";
-
-      // 1. フィルター適用
-      let filtered = state.items.filter((item) => {
-        if (state.filterStatus === "pending" && item.completed) return false;
-        if (state.filterStatus === "completed" && !item.completed) return false;
-        if (state.searchQuery) {
-          const q = state.searchQuery.toLowerCase();
-          const inText = (item.text || "").toLowerCase().includes(q);
-          const inQty = (item.quantity || "").toLowerCase().includes(q);
-          const inNote = (item.note || "").toLowerCase().includes(q);
-          const inAuthor = (item.author || "").toLowerCase().includes(q);
-          if (!inText && !inQty && !inNote && !inAuthor) return false;
-        }
-        return true;
-      });
-
-      // 2. 並び替え
-      filtered.sort((a, b) => {
-        if (state.filterStatus === "all" && a.completed !== b.completed) {
-          return a.completed ? 1 : -1;
-        }
-        if (state.sortBy === "due") {
-          const da = a.dueDate || "9999-99-99";
-          const db = b.dueDate || "9999-99-99";
-          if (da !== db) return da.localeCompare(db);
-          return parseTimeMs(b.createdAt) - parseTimeMs(a.createdAt);
-        }
-        if (state.sortBy === "oldest") {
-          return parseTimeMs(a.createdAt) - parseTimeMs(b.createdAt);
-        }
-        return parseTimeMs(b.createdAt) - parseTimeMs(a.createdAt);
-      });
-
-      if (filtered.length === 0) {
-        emptyEl.classList.remove("hidden");
-        const iconEl = document.getElementById("empty-state-icon");
-        const loadSampleBtn = document.getElementById("load-sample-btn");
-        const goInputBtn = document.getElementById("empty-go-input-btn");
-        const allCompleted = state.items.length > 0 && state.items.every((i) => i.completed);
-
-        if (state.items.length === 0) {
-          iconEl.textContent = "🧺";
-          document.getElementById("empty-state-title").textContent = "買い物リストは空です";
-          document.getElementById("empty-state-sub").textContent = "「入力する」タブから追加するか、サンプルを試せます";
-          goInputBtn.classList.remove("hidden");
-          loadSampleBtn.classList.remove("hidden");
-        } else if (state.filterStatus === "pending" && !state.searchQuery && allCompleted) {
-          iconEl.textContent = "🎉";
-          document.getElementById("empty-state-title").textContent = "お買い物完了！お疲れさまでした";
-          document.getElementById("empty-state-sub").textContent = "買物済のアイテムは「買物済」タブから確認・整理できます";
-          goInputBtn.classList.remove("hidden");
-          loadSampleBtn.classList.add("hidden");
-        } else {
-          iconEl.textContent = "🔍";
-          document.getElementById("empty-state-title").textContent = "条件に合うアイテムがありません";
-          document.getElementById("empty-state-sub").textContent = "フィルターや検索条件を変更してみてください";
-          goInputBtn.classList.add("hidden");
-          loadSampleBtn.classList.add("hidden");
-        }
-        return;
-      }
-
-      emptyEl.classList.add("hidden");
-
-      filtered.forEach((item) => {
-        const card = document.createElement("div");
-        card.className = `bg-white/90 backdrop-blur-md rounded-3xl border p-3.5 shadow-sm flex items-start gap-3 transition-all ${
-          item.completed ? "border-slate-100 opacity-75" : "border-white"
-        }`;
-
-        // 左：チェックボタン（スーパーでの片手操作でも押しやすいサイズ）
-        const checkBtn = document.createElement("button");
-        checkBtn.type = "button";
-        checkBtn.setAttribute("aria-label", item.completed ? "未購入に戻す" : "買物済にする");
-        checkBtn.className = `mt-0.5 w-7 h-7 rounded-full border-2 flex items-center justify-center shrink-0 transition-all active:scale-90 ${
-          item.completed
-            ? "bg-emerald-500 border-emerald-500 text-white"
-            : "border-slate-300 bg-white hover:border-slate-400"
-        }`;
-        checkBtn.innerHTML = item.completed
-          ? `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/></svg>`
-          : "";
-        checkBtn.addEventListener("click", () => toggleItemCompleted(item.id));
-
-        // 中央：項目・数量・期限・入力者
-        const contentBtn = document.createElement("div");
-        contentBtn.className = "min-w-0 flex-1 cursor-pointer select-none py-0.5";
-        contentBtn.addEventListener("click", () => toggleItemCompleted(item.id));
-
-        const titleRow = document.createElement("div");
-        titleRow.className = "flex items-baseline flex-wrap gap-x-2 gap-y-1";
-
-        const textEl = document.createElement("p");
-        textEl.className = `text-sm font-bold break-words leading-snug ${
-          item.completed ? "line-through text-slate-400" : "text-slate-800"
-        }`;
-        textEl.textContent = item.text;
-        titleRow.appendChild(textEl);
-
-        if (item.quantity) {
-          const qtyBadge = document.createElement("span");
-          qtyBadge.className = `inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-xs font-bold shrink-0 ${
-            item.completed
-              ? "bg-slate-100 text-slate-400 line-through"
-              : "bg-slate-100 text-slate-700"
-          }`;
-          const qtyLabel = document.createElement("span");
-          qtyLabel.className = "text-[10px] font-medium text-slate-400";
-          qtyLabel.textContent = "数量";
-          const qtyNum = document.createElement("span");
-          qtyNum.textContent = item.quantity;
-          qtyBadge.appendChild(qtyLabel);
-          qtyBadge.appendChild(qtyNum);
-          titleRow.appendChild(qtyBadge);
-        }
-
-        contentBtn.appendChild(titleRow);
-
-        if (item.note) {
-          const noteBox = document.createElement("p");
-          noteBox.className = `mt-1.5 text-xs leading-relaxed whitespace-pre-wrap break-words rounded-xl px-2.5 py-1.5 border ${
-            item.completed
-              ? "bg-slate-50/70 border-slate-100 text-slate-400 line-through"
-              : "bg-amber-50/65 border-amber-100/90 text-slate-700"
-          }`;
-          noteBox.textContent = `📝 ${item.note}`;
-          contentBtn.appendChild(noteBox);
-        }
-
-        const metaWrap = document.createElement("div");
-        metaWrap.className = "flex flex-wrap items-center gap-1.5 mt-1.5";
-
-        const dueInfo = getDueBadgeInfo(item.dueDate);
-        if (dueInfo) {
-          const dueEl = document.createElement("span");
-          dueEl.className = `inline-flex items-center px-2 py-0.5 rounded-lg text-[10px] font-bold ${
-            item.completed ? "bg-slate-100 text-slate-400" : dueInfo.cls
-          }`;
-          dueEl.textContent = dueInfo.label;
-          metaWrap.appendChild(dueEl);
-        }
-
-        if (item.author) {
-          const authorEl = document.createElement("span");
-          authorEl.className = "inline-flex items-center px-2 py-0.5 rounded-lg text-[10px] font-semibold bg-slate-50 border border-slate-100 text-slate-500";
-          authorEl.textContent = item.author;
-          metaWrap.appendChild(authorEl);
-        }
-
-        if (state.config.gasUrl) {
-          const syncEl = document.createElement("span");
-          syncEl.className = `text-[10px] font-medium ${item.synced ? "text-emerald-600" : "text-amber-500"}`;
-          syncEl.textContent = item.synced ? "● 同期済" : "○ 未送信";
-          metaWrap.appendChild(syncEl);
-        }
-
-        contentBtn.appendChild(metaWrap);
-
-        // 右：編集・削除ボタン
-        const actions = document.createElement("div");
-        actions.className = "flex items-center gap-1 shrink-0";
-
-        const editBtn = document.createElement("button");
-        editBtn.type = "button";
-        editBtn.setAttribute("aria-label", "編集");
-        editBtn.className = "p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors";
-        editBtn.innerHTML = `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931z"/></svg>`;
-        editBtn.addEventListener("click", () => openEditItemModal(item.id));
-
-        const delBtn = document.createElement("button");
-        delBtn.type = "button";
-        delBtn.setAttribute("aria-label", "削除");
-        delBtn.className = "p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors";
-        delBtn.innerHTML = `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0"/></svg>`;
-        delBtn.addEventListener("click", () => deleteItem(item.id));
-
-        actions.appendChild(editBtn);
-        actions.appendChild(delBtn);
-
-        card.appendChild(checkBtn);
-        card.appendChild(contentBtn);
-        card.appendChild(actions);
-        container.appendChild(card);
-      });
-    }
-
-    function renderAllViews() {
-      updateAuthorButtonsUI();
-      updateDueButtonsUI();
-      updateSyncStatusIndicator();
-      updateNavBadges();
-      renderRecentList();
-      renderShoppingList();
-    }
-
-    /**
-     * =====================================================================
-     * CRUDアクション（追加・切替・編集・削除・一括整理）
-     * =====================================================================
-     */
-    async function handleAddItem(e) {
-      e.preventDefault();
-      if (state.isSubmitting) return;
-
-      const inputEl = document.getElementById("item-input");
-      const qtyEl = document.getElementById("qty-input");
-      const noteEl = document.getElementById("note-input");
-      const rawText = inputEl.value.trim();
-      const rawQty = qtyEl.value.trim();
-      const rawNote = noteEl.value.trim();
-
-      if (!rawText) {
-        showToast("買いたいものを入力してください");
-        inputEl.focus();
-        return;
-      }
-
-      state.isSubmitting = true;
-      try {
-        const customDateVal = document.getElementById("custom-date-input").value;
-        const dueDate = getDueDateFromMode(state.selectedDueMode, customDateVal);
-        const author = state.config.authors[state.selectedAuthorIdx] || "自分";
-        const nowIso = new Date().toISOString();
-
-        const newItem = {
-          id: generateId(),
-          text: rawText,
-          quantity: rawQty,
-          note: rawNote,
-          dueDate,
-          author,
-          completed: false,
-          createdAt: nowIso,
-          updatedAt: nowIso,
-          synced: false
-        };
-
-        state.items.unshift(newItem);
-        inputEl.value = "";
-        qtyEl.value = "";
-        noteEl.value = "";
-        toggleClearInputBtn();
-        checkDuplicateItemWarning();
-        await persistItems();
-        renderAllViews();
-
-        const displayLabel = newItem.quantity ? `${newItem.text}（数量 ${newItem.quantity}）` : newItem.text;
-        const hasGas = Boolean((state.config.gasUrl || "").trim());
-
-        if (hasGas) {
-          const res = await sendToGAS("add", newItem);
-          if (res.ok) {
-            newItem.synced = true;
-            await persistItems();
-            renderAllViews();
-            showToast(`「${displayLabel}」をスプレッドシートへ登録しました`);
-          } else {
-            showToast(`「${displayLabel}」を端末に保存しました（オンライン復帰時に自動送信）`);
-          }
-        } else {
-          showToast(`「${displayLabel}」をリストに追加しました`, {
-            actionLabel: "リストを見る",
-            onAction: () => switchTab("list")
-          });
-        }
-      } finally {
-        state.isSubmitting = false;
-      }
-    }
-
-    async function toggleItemCompleted(id, { silentUndo = false } = {}) {
-      const target = state.items.find((i) => i.id === id);
-      if (!target) return;
-
-      const prevCompleted = Boolean(target.completed);
-      target.completed = !prevCompleted;
-      target.updatedAt = new Date().toISOString();
-      target.synced = false;
-      await persistItems();
-      renderAllViews();
-
-      // スーパーでのうっかりタップでも1タップで戻せる安心トースト
-      if (!silentUndo) {
-        const msg = target.completed
-          ? `「${target.text}」を買物済にしました`
-          : `「${target.text}」を未購入に戻しました`;
-        showToast(msg, {
-          actionLabel: "元に戻す",
-          duration: 3600,
-          onAction: () => toggleItemCompleted(id, { silentUndo: true })
-        });
-      }
-
-      if (state.config.gasUrl) {
-        const res = await sendToGAS("update", target);
-        if (res.ok) {
-          target.synced = true;
-          await persistItems();
-          renderAllViews();
-        }
-      }
-    }
-
-    function openEditItemModal(id) {
-      const item = state.items.find((i) => i.id === id);
-      if (!item) return;
-
-      document.getElementById("edit-item-id").value = item.id;
-      document.getElementById("edit-item-text").value = item.text;
-
-      const editQtySelect = document.getElementById("edit-item-qty");
-      // 前回一時追加した20超えオプションを毎回クリーンアップ
-      editQtySelect.querySelectorAll('option[data-extra-qty="1"]').forEach((opt) => opt.remove());
-      const qtyVal = normalizeNumericQuantity(item.quantity || "");
-      // 20を超える数値が既存データに入っていた場合は一時的に選択肢へ追加
-      if (qtyVal && !Array.from(editQtySelect.options).some((o) => o.value === qtyVal)) {
-        const extraOpt = document.createElement("option");
-        extraOpt.value = qtyVal;
-        extraOpt.textContent = qtyVal;
-        extraOpt.setAttribute("data-extra-qty", "1");
-        editQtySelect.appendChild(extraOpt);
-      }
-      editQtySelect.value = qtyVal;
-
-      document.getElementById("edit-item-note").value = item.note || "";
-      document.getElementById("edit-item-due").value = item.dueDate || "";
-      document.getElementById("edit-item-completed").checked = Boolean(item.completed);
-
-      const authorSelect = document.getElementById("edit-item-author");
-      authorSelect.innerHTML = "";
-      const options = [...state.config.authors];
-      if (item.author && !options.includes(item.author)) options.push(item.author);
-      options.forEach((name) => {
-        const opt = document.createElement("option");
-        opt.value = name;
-        opt.textContent = name;
-        if (name === item.author) opt.selected = true;
-        authorSelect.appendChild(opt);
-      });
-
-      document.getElementById("edit-item-modal").classList.remove("hidden");
-    }
-
-    function closeEditItemModal() {
-      document.getElementById("edit-item-modal").classList.add("hidden");
-    }
-
-    async function handleSaveEditItem(e) {
-      e.preventDefault();
-      const id = document.getElementById("edit-item-id").value;
-      const text = document.getElementById("edit-item-text").value.trim();
-      const quantity = document.getElementById("edit-item-qty").value.trim();
-      const note = document.getElementById("edit-item-note").value.trim();
-      const dueDate = document.getElementById("edit-item-due").value;
-      const author = document.getElementById("edit-item-author").value;
-      const completed = document.getElementById("edit-item-completed").checked;
-
-      if (!text) return;
-      const target = state.items.find((i) => i.id === id);
-      if (!target) return;
-
-      target.text = text;
-      target.quantity = quantity;
-      target.note = note;
-      target.dueDate = dueDate;
-      target.author = author;
-      target.completed = completed;
-      target.updatedAt = new Date().toISOString();
-      target.synced = false;
-
-      closeEditItemModal();
-      await persistItems();
-      renderAllViews();
-
-      if (state.config.gasUrl) {
-        const res = await sendToGAS("update", target);
-        if (res.ok) {
-          target.synced = true;
-          await persistItems();
-          renderAllViews();
-          showToast("変更をスプレッドシートへ反映しました");
-        } else {
-          showToast("変更を保存しました（次回オンライン時に自動反映）");
-        }
-      } else {
-        showToast("変更を保存しました");
-      }
-    }
-
-    async function deleteItem(id) {
-      const idx = state.items.findIndex((i) => i.id === id);
-      if (idx === -1) return;
-
-      const removed = { ...state.items[idx] };
-      state.items.splice(idx, 1);
-      await persistItems();
-      renderAllViews();
-
-      if (state.config.gasUrl) {
-        await sendToGAS("delete", removed);
-      }
-
-      const displayLabel = removed.quantity ? `${removed.text}（数量 ${removed.quantity}）` : removed.text;
-      showToast(`「${displayLabel}」を削除しました`, {
-        actionLabel: "元に戻す",
-        onAction: async () => {
-          removed.updatedAt = new Date().toISOString();
-          removed.synced = false;
-          state.items.splice(Math.min(idx, state.items.length), 0, removed);
-          await persistItems();
-          renderAllViews();
-          if (state.config.gasUrl) {
-            const res = await sendToGAS("add", removed);
-            if (res.ok) {
-              removed.synced = true;
-              await persistItems();
-              renderAllViews();
-            }
-          }
-          showToast("削除を取り消しました");
-        }
-      });
-    }
-
-    async function handleClearCompleted() {
-      const completedItems = state.items.filter((i) => i.completed);
-      if (completedItems.length === 0) return;
-
-      const ok = await showConfirmModal(
-        "買物済をまとめて整理",
-        `買物済のアイテム ${completedItems.length} 件を削除します。よろしいですか？`,
-        "削除する"
-      );
-      if (!ok) return;
-
-      const ids = completedItems.map((i) => i.id);
-      state.items = state.items.filter((i) => !i.completed);
-      await persistItems();
-      renderAllViews();
-
-      if (state.config.gasUrl) {
-        await sendToGAS("bulk_delete", null, { ids });
-      }
-      showToast(`買物済 ${completedItems.length} 件を整理しました`);
-    }
-
-    /**
-     * =====================================================================
-     * 管理モーダル・共有URL・設定固定HTML保存
-     * =====================================================================
-     */
-    function openAdminModal() {
-      document.getElementById("gas-url-input").value = state.config.gasUrl || "";
-      document.getElementById("sheet-url-input").value = state.config.sheetUrl || "";
-      updateSyncStatusIndicator();
-      document.getElementById("admin-modal").classList.remove("hidden");
-    }
-
-    function closeAdminModal() {
-      document.getElementById("admin-modal").classList.add("hidden");
-    }
-
-    async function handleSaveAdminConfig() {
-      const rawGasUrl = document.getElementById("gas-url-input").value.trim();
-      const rawSheetUrl = document.getElementById("sheet-url-input").value.trim();
-      if (rawGasUrl && rawGasUrl.includes("docs.google.com/spreadsheets")) {
-        document.getElementById("admin-sync-status").textContent = "⚠️ ここはスプレッドシートURLではなく、Apps ScriptのデプロイURL（/exec）を入力してください";
-        showToast("GASのウェブアプリURL（/exec）を入力してください");
-        return;
-      }
-      state.config.gasUrl = rawGasUrl;
-      state.config.sheetUrl = rawSheetUrl;
-      await persistConfig();
-      updateSyncStatusIndicator();
-      showToast("連携設定を保存しました");
-    }
-
-    async function handleTestAndSyncGas() {
-      const gasUrl = document.getElementById("gas-url-input").value.trim();
-      if (!gasUrl) {
-        showToast("GASウェブアプリURLを入力してください");
-        return;
-      }
-      const statusEl = document.getElementById("admin-sync-status");
-      if (gasUrl.includes("docs.google.com/spreadsheets")) {
-        statusEl.textContent = "⚠️ ここはスプレッドシートURLではなく、Apps Scriptで発行した /exec のURLを入力してください";
-        showToast("GASのウェブアプリURL（/exec）を入力してください");
-        return;
-      }
-      state.config.gasUrl = gasUrl;
-      state.config.sheetUrl = document.getElementById("sheet-url-input").value.trim();
-      await persistConfig();
-
-      statusEl.textContent = "接続テスト中...";
-
-      const pingRes = await sendToGAS("ping", null, {}, { enqueueOnFail: false });
-      if (pingRes.ok) {
-        const d = pingRes.data || {};
-        if (d.spreadsheetUrl) {
-          state.config.sheetUrl = d.spreadsheetUrl;
-          document.getElementById("sheet-url-input").value = state.config.sheetUrl;
-          await persistConfig();
-        }
-
-        // シートが空（0件）かつ端末内にリストがある場合は誤消去を防ぐ確認を表示
-        if (Number(d.rowCount) === 0 && state.items.length > 0) {
-          const pushNow = await showConfirmModal(
-            "スプレッドシートが空です",
-            `端末内に ${state.items.length} 件のアイテムがあります。このままスプレッドシートへ送信しますか？（キャンセルすると空のシートに合わせます）`,
-            "シートへ送信"
-          );
-          if (pushNow) {
-            const pushRes = await pushAllItemsToGAS({ silent: true });
-            if (pushRes.ok) {
-              const migNote = d.migrated ? ` / ${d.migrated}` : "";
-              statusEl.textContent = `接続＆送信成功！（シート：${d.sheetName || "1枚目"} / ${pushRes.pushed}件登録${migNote}）`;
-              showToast("スプレッドシートへ初期データを送信してリンクしました！");
-              updateSyncStatusIndicator();
-              return;
-            }
-          }
-        }
-
-        const syncRes = await syncFromGAS({ silent: true });
-        if (syncRes.ok) {
-          const migNote = d.migrated || syncRes.migrated ? ` / ${d.migrated || syncRes.migrated}` : "";
-          const verNote = d.version ? ` v${d.version}` : "";
-          statusEl.textContent = `接続成功${verNote}！（シート：${syncRes.sheetName || "1枚目"} / ${syncRes.count}件同期${migNote}）`;
-          showToast("スプレッドシートとリンクしました！");
-        } else {
-          statusEl.textContent = "POST接続OK（一覧取得でエラーが発生しました）";
-        }
-      } else {
-        statusEl.textContent = "接続失敗：URLと「全員」へのデプロイ設定を確認してください";
-        showToast("接続テストに失敗しました");
-      }
-      updateSyncStatusIndicator();
-    }
-
-    /**
-     * スプレッドシートへの実データ転送テスト（送信→シートから再取得して6項目一致を検証→テスト行を自動削除）
-     */
-    async function handleVerifyTransferToSheet() {
-      const verifyBtn = document.getElementById("verify-transfer-btn");
-      const gasUrl = document.getElementById("gas-url-input").value.trim();
-      const resultBox = document.getElementById("transfer-verify-result");
-      const showBox = (type, htmlText) => {
-        resultBox.classList.remove("hidden", "bg-emerald-50", "border-emerald-200", "text-emerald-800", "bg-amber-50", "border-amber-200", "text-amber-900", "bg-rose-50", "border-rose-200", "text-rose-800", "bg-slate-50", "border-slate-200", "text-slate-700");
-        if (type === "ok") resultBox.classList.add("bg-emerald-50", "border-emerald-200", "text-emerald-800");
-        else if (type === "warn") resultBox.classList.add("bg-amber-50", "border-amber-200", "text-amber-900");
-        else if (type === "err") resultBox.classList.add("bg-rose-50", "border-rose-200", "text-rose-800");
-        else resultBox.classList.add("bg-slate-50", "border-slate-200", "text-slate-700");
-        resultBox.innerHTML = htmlText;
-      };
-
-      if (!gasUrl) {
-        showToast("先にGASウェブアプリURLを入力してください");
-        return;
-      }
-      if (gasUrl.includes("docs.google.com/spreadsheets")) {
-        showBox("err", "<strong>URL形式エラー：</strong>スプレッドシートURLではなく、Apps ScriptのデプロイURL（末尾 <code>/exec</code>）を入力してください。");
-        return;
-      }
-
-      state.config.gasUrl = gasUrl;
-      await persistConfig();
-
-      if (verifyBtn) {
-        verifyBtn.disabled = true;
-        verifyBtn.classList.add("opacity-60", "pointer-events-none");
-      }
-
-      try {
-        showBox("info", "転送テスト中...（1/3 テスト項目をスプレッドシートへ送信しています）");
-
-        const nowIso = new Date().toISOString();
-        const testItem = {
-          id: "shiki_verify_" + Date.now().toString(36),
-          text: "【転送テスト】りんご",
-          quantity: "3",
-          note: "Shiki自動検証メモ",
-          dueDate: formatYMD(new Date()),
-          author: state.config.authors[0] || "自分",
-          completed: false,
-          createdAt: nowIso,
-          updatedAt: nowIso
-        };
-
-        // 1. テスト行を送信（add）
-        const addRes = await sendToGAS("add", testItem, {}, { enqueueOnFail: false });
-        if (!addRes.ok) {
-          showBox("err", "<strong>❌ 送信失敗：</strong>GASへPOSTできませんでした。ウェブアプリのアクセス権限が「全員」になっているか確認してください。");
-          showToast("転送テスト（送信）に失敗しました");
-          return;
-        }
-
-        // 2. スプレッドシートから再取得（doGet）して実際に書き込まれた値を照合
-        showBox("info", "転送テスト中...（2/3 スプレッドシートから書き込まれた項目を読み戻しています）");
-        let readItem = null;
-        let gasVersion = "";
-        try {
-          const sep = gasUrl.includes("?") ? "&" : "?";
-          const res = await fetch(`${gasUrl}${sep}t=${Date.now()}`, { method: "GET", redirect: "follow" });
-          const data = JSON.parse(await res.text());
-          gasVersion = data.version || "";
-          if (Array.isArray(data.items)) {
-            readItem = data.items.find((it) => String(it.id) === testItem.id) || null;
-          }
-        } catch (_) {
-          readItem = null;
-        }
-
-        // 3. テスト行を自動削除してシートを綺麗な状態に戻す
-        showBox("info", "転送テスト中...（3/3 テスト行をシートから後片付けしています）");
-        await sendToGAS("delete", testItem, {}, { enqueueOnFail: false });
-
-        if (!readItem) {
-          showBox(
-            "err",
-            "<strong>❌ 読み戻し失敗：</strong>送信は完了しましたが、シート一覧からテスト行を確認できませんでした。下の最新GASコード（<strong>v2.6</strong>）をコピーして「新バージョン」で再デプロイしてください。"
-          );
-          showToast("最新GASコードでの再デプロイが必要です");
-          return;
-        }
-
-        const checks = [
-          { label: "買いたいもの", ok: String(readItem.text || readItem.item || "") === testItem.text },
-          { label: "数量", ok: normalizeNumericQuantity(readItem.quantity || readItem.qty || "") === testItem.quantity },
-          { label: "備考", ok: String(readItem.note || readItem.memo || "") === testItem.note },
-          { label: "期限", ok: String(readItem.dueDate || "") === testItem.dueDate },
-          { label: "入力者", ok: String(readItem.author || "") === testItem.author },
-          { label: "ステータス", ok: readItem.completed === false || readItem.status === "未購入" }
-        ];
-        const failed = checks.filter((c) => !c.ok);
-        const summaryBadges = checks
-          .map((c) => `<span class="inline-block mr-1.5">${c.ok ? "✅" : "⚠️"}${c.label}</span>`)
-          .join("");
-
-        if (failed.length === 0) {
-          showBox(
-            "ok",
-            `<div><strong>✅ 全6項目の転送を確認しました！</strong>${gasVersion ? `（GAS v${gasVersion}）` : ""}</div>` +
-            `<div class="mt-1">${summaryBadges}</div>` +
-            `<div class="text-[10px] opacity-80 mt-1">※検証に使用したテスト行はシートから自動で削除済みです。</div>`
-          );
-          showToast("スプレッドシートへの全項目転送を確認しました！");
-        } else {
-          showBox(
-            "warn",
-            `<div><strong>⚠️ 一部の項目がシートへ反映されていません（${failed.map((f) => f.label).join("・")}）</strong></div>` +
-            `<div class="mt-1">${summaryBadges}</div>` +
-            `<div class="text-[10px] mt-1">下の最新GASコード（<strong>v2.6</strong>）をコピーして Apps Script へ貼り付け、「デプロイを管理 → 新バージョン」で更新してください。</div>`
-          );
-          showToast("GASスクリプトの更新（v2.6）が必要です");
-        }
-      } finally {
-        if (verifyBtn) {
-          verifyBtn.disabled = false;
-          verifyBtn.classList.remove("opacity-60", "pointer-events-none");
-        }
-      }
-    }
-
-    function handleCopyShareUrl() {
-      try {
-        const base = window.location.href.split("?")[0].split("#")[0];
-        const params = new URLSearchParams();
-        if (state.config.gasUrl) params.set("gas", state.config.gasUrl);
-        if (state.config.sheetUrl) params.set("sheet", state.config.sheetUrl);
-        if (state.config.authors[0]) params.set("a1", state.config.authors[0]);
-        if (state.config.authors[1]) params.set("a2", state.config.authors[1]);
-        if (state.config.theme) params.set("theme", state.config.theme);
-        const shareUrl = `${base}?${params.toString()}`;
-        const ok = copyTextSafely(shareUrl);
-        showToast(ok ? "設定入り共有URLをコピーしました" : "コピーできませんでした");
-      } catch (_) {
-        showToast("共有URLの作成に失敗しました");
-      }
-    }
-
-    function handleExportFixedHtml() {
-      try {
-        const clone = document.documentElement.cloneNode(true);
-        const cfgEl = clone.querySelector("#shiki-embedded-config");
-        if (cfgEl) {
-          cfgEl.textContent = JSON.stringify({
-            gasUrl: state.config.gasUrl || "",
-            sheetUrl: state.config.sheetUrl || "",
-            authors: state.config.authors,
-            theme: state.config.theme,
-            selectedAuthorIdx: state.selectedAuthorIdx
-          });
-        }
-        const floating = clone.querySelector("#floating-layer");
-        if (floating) floating.innerHTML = "";
-        const toast = clone.querySelector("#toast-container");
-        if (toast) toast.innerHTML = "";
-        const listDom = clone.querySelector("#shopping-list-container");
-        if (listDom) listDom.innerHTML = "";
-        const recentDom = clone.querySelector("#recent-list-container");
-        if (recentDom) recentDom.innerHTML = "";
-        ["#admin-modal", "#edit-item-modal", "#authors-modal", "#confirm-modal"].forEach((sel) => {
-          const m = clone.querySelector(sel);
-          if (m) m.classList.add("hidden");
-        });
-        // セッション限定の一時blob Manifestリンクは書き出しから除外
-        const manifestLink = clone.querySelector('link[rel="manifest"]');
-        if (manifestLink && String(manifestLink.getAttribute("href") || "").startsWith("blob:")) {
-          manifestLink.remove();
-        }
-
-        const htmlContent = "<!DOCTYPE html>\n" + clone.outerHTML;
-        const blob = new Blob([htmlContent], { type: "text/html;charset=utf-8" });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = "shiki-configured.html";
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
-        showToast("設定固定HTMLを保存しました");
-      } catch (_) {
-        showToast("HTML保存に失敗しました");
-      }
-    }
-
-    /**
-     * =====================================================================
-     * GASスクリプト雛形（v2.6 「★買い物リスト」旧5列→新9列自動移行＆双方向完全同期）
-     * =====================================================================
-     */
-    const GAS_TEMPLATE_SOURCE = `// Shiki v2.6 完全双方向同期 Google Apps Script（「★買い物リスト」旧5列→新9列 自動仕様変更対応）
-// 標準9列構成: A:ID | B:買いたいもの | C:数量 | D:備考 | E:期限 | F:入力者 | G:ステータス | H:作成日時 | I:更新日時
-// 初回はApps Scriptエディタ上で関数「setupShikiSpreadsheet」を実行するか、アプリから「接続テスト＆同期」を押すと
-// 原本バックアップを自動作成したうえで、既存データを9列仕様へ自動移行します。
-
-var SHIKI_VERSION = "2.6";
-var SHIKI_TZ = "Asia/Tokyo";
-var SHIKI_HEADERS = ["ID", "買いたいもの", "数量", "備考", "期限", "入力者", "ステータス", "作成日時", "更新日時"];
-
-/**
- * 【手動ワンクリック用】Apps Scriptエディタから直接実行して「★買い物リスト」を新9列仕様へ整備
- */
-function setupShikiSpreadsheet() {
-  var ctx = getTargetSheet_();
-  applySheetStyling_(ctx.sheet);
-  var msg = "Shiki v" + SHIKI_VERSION + " セットアップ完了｜シート: " + ctx.sheet.getName() +
-    (ctx.migrated ? "｜" + ctx.migrated : "｜すでに最新の9列仕様です");
-  Logger.log(msg);
-  return msg;
-}
-
-/**
- * 全角英数・全角スペースを半角へ正規化
- */
-function toHalfWidth_(str) {
-  return String(str || "")
-    .replace(/[！-～]/g, function (s) {
-      return String.fromCharCode(s.charCodeAt(0) - 0xFEE0);
-    })
-    .replace(/　/g, " ");
-}
-
-/**
- * 日時を日本時間の見やすい文字列（yyyy-MM-dd HH:mm:ss）へ正規化
- */
-function formatJstTimestamp_(val) {
-  if (!val) return Utilities.formatDate(new Date(), SHIKI_TZ, "yyyy-MM-dd HH:mm:ss");
-  if (val instanceof Date) {
-    return Utilities.formatDate(val, SHIKI_TZ, "yyyy-MM-dd HH:mm:ss");
-  }
-  var s = String(val).trim();
-  if (/^\\d{4}-\\d{2}-\\d{2}\\s+\\d{2}:\\d{2}/.test(s)) return s;
-  var d = new Date(s);
-  if (!isNaN(d.getTime())) {
-    return Utilities.formatDate(d, SHIKI_TZ, "yyyy-MM-dd HH:mm:ss");
-  }
-  return s;
-}
-
-/**
- * 期限を yyyy-MM-dd（文字列）へ正規化（日本語表記「11月27日(金)」等も基準年から自動変換）
- */
-function formatDueDate_(val, refTimestamp) {
-  if (!val) return "";
-  if (val instanceof Date) {
-    return Utilities.formatDate(val, SHIKI_TZ, "yyyy-MM-dd");
-  }
-  var s = toHalfWidth_(val).trim();
-  if (!s || s === "指定なし") return "";
-
-  // YYYY-MM-DD / YYYY/M/D 形式
-  var m = s.match(/^(\\d{4})[\\/-](\\d{1,2})[\\/-](\\d{1,2})/);
-  if (m) {
-    return m[1] + "-" + ("0" + m[2]).slice(-2) + "-" + ("0" + m[3]).slice(-2);
-  }
-
-  // 「11月27日(金)」「12/25」形式を入力日時の年から YYYY-MM-DD へ補完
-  var jp = s.match(/(\\d{1,2})\\s*[月\\/]\\s*(\\d{1,2})/);
-  if (jp) {
-    var baseDate = refTimestamp ? new Date(String(refTimestamp).replace(/\\//g, "-")) : new Date();
-    if (isNaN(baseDate.getTime())) baseDate = new Date();
-    var year = baseDate.getFullYear();
-    var month = Number(jp[1]);
-    var day = Number(jp[2]);
-    // 11〜12月入力で1〜2月指定なら翌年とみなす
-    if (baseDate.getMonth() + 1 >= 11 && month <= 2) {
-      year += 1;
-    }
-    return year + "-" + ("0" + month).slice(-2) + "-" + ("0" + day).slice(-2);
-  }
-  return s;
-}
-
-/**
- * 数量を単位なしの数値文字列へ正規化（例: "2本" -> "2", "１０個" -> "10", "" -> ""）
- */
-function normalizeQty_(val) {
-  if (val === null || val === undefined) return "";
-  var s = toHalfWidth_(val).trim();
-  if (!s) return "";
-  var m = s.match(/^(\\d+)/);
-  return m ? m[1] : "";
-}
-
-/**
- * 旧5列の「買いたいもの・数量」1列テキストを { item, quantity, note } へ自動分解
- * 例: "ビオラの苗　１０個" -> { item: "ビオラの苗", quantity: "10", note: "" }
- * 例: "ビオラ　10  苗で"   -> { item: "ビオラ", quantity: "10", note: "苗で" }
- * 例: "ボディーソープ　ウエルシアで買う" -> { item: "ボディーソープ", quantity: "", note: "ウエルシアで買う" }
- */
-function splitLegacyItemField_(rawText) {
-  var original = String(rawText || "").trim();
-  if (!original) return { item: "", quantity: "", note: "" };
-
-  var normalized = toHalfWidth_(original).replace(/\\s+/g, " ").trim();
-  var tokens = normalized.split(" ");
-  if (tokens.length === 1) {
-    return { item: original, quantity: "", note: "" };
-  }
-
-  var itemParts = [];
-  var quantity = "";
-  var noteParts = [];
-  var unitPattern = /^(\\d+)(?:個|本|枚|袋|パック|箱|缶|束|玉|切|丁|尾|セット|ロール|つ|kg|g|ml|l)?$/i;
-
-  for (var i = 0; i < tokens.length; i++) {
-    var tok = tokens[i];
-    if (i === 0) {
-      itemParts.push(tok);
-      continue;
-    }
-    var m = tok.match(unitPattern);
-    if (!quantity && m) {
-      quantity = m[1];
-    } else {
-      noteParts.push(tok);
-    }
-  }
-
-  return {
-    item: itemParts.join(" ").trim(),
-    quantity: quantity,
-    note: noteParts.join(" ").trim()
-  };
-}
-
-/**
- * シートの列幅・表示書式・ステータス入力規則・買物済の取り消し線書式を自動整備
- */
-function applySheetStyling_(sheet) {
-  try {
-    sheet.setFrozenRows(1);
-
-    // ヘッダースタイル
-    var headerRange = sheet.getRange(1, 1, 1, SHIKI_HEADERS.length);
-    headerRange
-      .setBackground("#fff1f2")
-      .setFontColor("#881337")
-      .setFontWeight("bold")
-      .setHorizontalAlignment("center")
-      .setVerticalAlignment("middle");
-    sheet.setRowHeight(1, 30);
-
-    // 列幅の最適化（A〜I）
-    var widths = [125, 190, 68, 220, 110, 96, 92, 152, 152];
-    for (var i = 0; i < widths.length; i++) {
-      sheet.setColumnWidth(i + 1, widths[i]);
-    }
-
-    var maxRows = Math.max(sheet.getMaxRows() - 1, 100);
-    // C列（数量）：中央揃え＆整数書式
-    sheet.getRange(2, 3, maxRows, 1).setHorizontalAlignment("center").setNumberFormat("#,##0");
-    // D列（備考）：テキスト折り返し
-    sheet.getRange(2, 4, maxRows, 1).setWrap(true);
-    // E列（期限）：プレーンテキスト固定（勝手な日付変換＆1日ズレを防止）
-    sheet.getRange(2, 5, maxRows, 1).setNumberFormat("@").setHorizontalAlignment("center");
-    // F列（入力者）・G列（ステータス）：中央揃え
-    sheet.getRange(2, 6, maxRows, 2).setHorizontalAlignment("center");
-    // H・I列（日時）：テキスト書式
-    sheet.getRange(2, 8, maxRows, 2).setNumberFormat("@");
-
-    // G列（ステータス）にプルダウン入力規則を設定
-    var statusRule = SpreadsheetApp.newDataValidation()
-      .requireValueInList(["未購入", "買物済"], true)
-      .setAllowInvalid(true)
-      .build();
-    sheet.getRange(2, 7, maxRows, 1).setDataValidation(statusRule);
-
-    // 条件付き書式：G列が「買物済」の行を薄いグレー＆取り消し線に
-    var rules = sheet.getConditionalFormatRules();
-    var hasDoneRule = false;
-    for (var r = 0; r < rules.length; r++) {
-      var bc = rules[r].getBooleanCondition();
-      if (bc && bc.getCriteriaType() === SpreadsheetApp.BooleanCriteria.CUSTOM_FORMULA) {
-        var vals = bc.getCriteriaValues();
-        if (vals && String(vals[0]).indexOf("買物済") !== -1) {
-          hasDoneRule = true;
-          break;
-        }
-      }
-    }
-    if (!hasDoneRule) {
-      var doneRule = SpreadsheetApp.newConditionalFormatRule()
-        .whenFormulaSatisfied('=$G2="買物済"')
-        .setFontColor("#94a3b8")
-        .setStrikethrough(true)
-        .setBackground("#f8fafc")
-        .setRanges([sheet.getRange(2, 1, maxRows, SHIKI_HEADERS.length)])
-        .build();
-      rules.push(doneRule);
-      sheet.setConditionalFormatRules(rules);
-    }
-  } catch (styleErr) {
-    // 書式設定が失敗してもデータ処理は止めない
-  }
-}
-
-/**
- * 旧5列（「★買い物リスト」原本：入力日時/買いたいもの・数量/期限/入力者/ステータス）を
- * バックアップ作成後に新9列仕様へ安全に移行
- */
-function migrateLegacy5ColSheet_(ss, sheet) {
-  var backupName = "移行前バックアップ_" + Utilities.formatDate(new Date(), SHIKI_TZ, "yyyyMMdd_HHmmss");
-  var backupSheet = sheet.copyTo(ss);
-  backupSheet.setName(backupName);
-  // バックアップシートは末尾へ移動し、メインの「シート1」を1枚目に維持
-  ss.setActiveSheet(backupSheet);
-  ss.moveActiveSheet(ss.getNumSheets());
-  ss.setActiveSheet(sheet);
-
-  var oldValues = sheet.getDataRange().getValues();
-  var migratedRows = [];
-
-  for (var i = 1; i < oldValues.length; i++) {
-    var rawDate = oldValues[i][0];
-    var rawItemQty = oldValues[i][1];
-    var rawDue = oldValues[i][2];
-    var rawAuthor = oldValues[i][3];
-    var rawStatus = oldValues[i][4];
-
-    // 品目が空の行（旧形式不整合で混入した空行など）はスキップ
-    if (!String(rawItemQty || "").trim()) continue;
-
-    var split = splitLegacyItemField_(rawItemQty);
-    if (!split.item) continue;
-
-    var id = "sk_mig_" + Utilities.getUuid().slice(0, 10);
-    var qtyCell = split.quantity === "" ? "" : Number(split.quantity);
-    var createdStr = formatJstTimestamp_(rawDate);
-    var dueStr = formatDueDate_(rawDue, rawDate);
-    var authorStr = String(rawAuthor || "").trim();
-    var stRaw = String(rawStatus || "").trim();
-    var statusStr = (stRaw === "購入済" || stRaw === "買物済" || stRaw === "完了" || stRaw === "TRUE" || stRaw === "true")
-      ? "買物済"
-      : "未購入";
-
-    migratedRows.push([id, split.item, qtyCell, split.note, dueStr, authorStr, statusStr, createdStr, createdStr]);
-  }
-
-  // シート内容をクリアして新9列構成で再構築
-  sheet.clear();
-  sheet.getRange(1, 1, 1, SHIKI_HEADERS.length).setValues([SHIKI_HEADERS]);
-  if (migratedRows.length > 0) {
-    writeRowsSafe_(sheet, 2, migratedRows);
-  }
-  applySheetStyling_(sheet);
-
-  return "旧5列から新9列へ自動移行（" + migratedRows.length + "件変換・バックアップ「" + backupName + "」作成済）";
-}
-
-/**
- * 対象シート取得＆旧構成（5列・7列・8列など）からの安全な自動マイグレーション
- */
-function getTargetSheet_() {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var sheet = ss.getSheets()[0];
-  var migratedMsg = "";
-
-  if (sheet.getLastRow() === 0) {
-    sheet.appendRow(SHIKI_HEADERS);
-    applySheetStyling_(sheet);
-    migratedMsg = "9列シートを新規作成しました";
-    return { ss: ss, sheet: sheet, migrated: migratedMsg };
-  }
-
-  var lastCol = Math.max(sheet.getLastColumn(), 1);
-  var firstRow = sheet.getRange(1, 1, 1, lastCol).getValues()[0].map(function (v) {
-    return String(v || "").trim();
-  });
-
-  // パターン0：「★買い物リスト」旧5列構成 ["入力日時", "買いたいもの・数量", "期限（いつまで）", "入力者", "ステータス"]
-  if (firstRow[0] === "入力日時" || (firstRow[0] !== "ID" && firstRow[1] && firstRow[1].indexOf("買いたいもの") !== -1)) {
-    migratedMsg = migrateLegacy5ColSheet_(ss, sheet);
-  }
-  // パターン1：旧7列構成 ["ID", "買いたいもの", "期限", "入力者", "ステータス", "作成日時", "更新日時"]
-  else if (firstRow[0] === "ID" && firstRow[2] === "期限") {
-    sheet.insertColumnsBefore(3, 2);
-    sheet.getRange(1, 3, 1, 2).setValues([["数量", "備考"]]);
-    applySheetStyling_(sheet);
-    migratedMsg = "旧7列から9列（数量・備考列を追加）へ自動移行しました";
-  }
-  // パターン2：旧8列構成 ["ID", "買いたいもの", "数量", "期限", "入力者", "ステータス", "作成日時", "更新日時"]
-  else if (firstRow[0] === "ID" && firstRow[2] === "数量" && firstRow[3] === "期限") {
-    sheet.insertColumnBefore(4);
-    sheet.getRange(1, 4).setValue("備考");
-    applySheetStyling_(sheet);
-    migratedMsg = "旧8列から9列（備考列を追加）へ自動移行しました";
-  }
-  // パターン3：ヘッダー列数が9列未満の場合、不足ヘッダーを補完
-  else if (firstRow.length < SHIKI_HEADERS.length) {
-    for (var c = firstRow.length; c < SHIKI_HEADERS.length; c++) {
-      sheet.getRange(1, c + 1).setValue(SHIKI_HEADERS[c]);
-    }
-    applySheetStyling_(sheet);
-    migratedMsg = "不足していたヘッダー列を自動補完しました";
-  }
-
-  return { ss: ss, sheet: sheet, migrated: migratedMsg };
-}
-
-function jsonOut_(obj) {
-  return ContentService
-    .createTextOutput(JSON.stringify(obj))
-    .setMimeType(ContentService.MimeType.JSON);
-}
-
-function findRowById_(rows, id, fallbackText) {
-  if (id) {
-    for (var i = 1; i < rows.length; i++) {
-      if (String(rows[i][0]).trim() === String(id).trim()) return i + 1;
-    }
-  }
-  if (fallbackText) {
-    for (var j = rows.length - 1; j >= 1; j--) {
-      if (String(rows[j][1]).trim() === String(fallbackText).trim()) return j + 1;
-    }
-  }
-  return -1;
-}
-
-function buildRowFromData_(data, existingCreated) {
-  var id = String(data.id || Utilities.getUuid());
-  var item = String(data.item || data.text || data.name || "").trim();
-  var qtyStr = normalizeQty_(data.quantity !== undefined ? data.quantity : data.qty);
-  var quantityCell = qtyStr === "" ? "" : Number(qtyStr);
-  var note = String(data.note !== undefined ? data.note : (data.memo || "")).trim();
-  var due = formatDueDate_(data.dueDate !== undefined ? data.dueDate : data.due, data.createdAt || data.timestamp);
-  var author = String(data.author || data.user || "").trim();
-  var status = (data.completed === true || data.status === "買物済" || data.status === "購入済" || data.status === "完了")
-    ? "買物済"
-    : "未購入";
-  var createdAt = existingCreated
-    ? formatJstTimestamp_(existingCreated)
-    : formatJstTimestamp_(data.createdAt || data.timestamp);
-  var updatedAt = formatJstTimestamp_(data.updatedAt || data.timestamp);
-  return {
-    id: id,
-    item: item,
-    quantity: qtyStr,
-    note: note,
-    dueDate: due,
-    author: author,
-    status: status,
-    rowValues: [id, item, quantityCell, note, due, author, status, createdAt, updatedAt]
-  };
-}
-
-/**
- * 1行または複数行をテキスト書式（期限・日時）保護付きで安全に書き込む
- */
-function writeRowsSafe_(sheet, startRow, rows2d) {
-  if (!rows2d || rows2d.length === 0) return;
-  var numRows = rows2d.length;
-  // 100行超えの追記でも書式が崩れないよう、書き込み対象行の表示書式を確実に保護
-  sheet.getRange(startRow, 3, numRows, 1).setHorizontalAlignment("center").setNumberFormat("#,##0");
-  sheet.getRange(startRow, 4, numRows, 1).setWrap(true);
-  sheet.getRange(startRow, 5, numRows, 1).setNumberFormat("@").setHorizontalAlignment("center");
-  sheet.getRange(startRow, 6, numRows, 2).setHorizontalAlignment("center");
-  sheet.getRange(startRow, 8, numRows, 2).setNumberFormat("@");
-  sheet.getRange(startRow, 1, numRows, SHIKI_HEADERS.length).setValues(rows2d);
-}
-
-function doPost(e) {
-  var lock = LockService.getScriptLock();
-  try {
-    lock.waitLock(10000);
-    var ctx = getTargetSheet_();
-    var sheet = ctx.sheet;
-    var sheetUrl = ctx.ss.getUrl();
-    var data = JSON.parse((e && e.postData && e.postData.contents) ? e.postData.contents : "{}");
-    var action = data.action || "add";
-
-    if (action === "ping") {
-      applySheetStyling_(sheet);
-      var headers = sheet.getRange(1, 1, 1, Math.max(sheet.getLastColumn(), SHIKI_HEADERS.length)).getValues()[0];
-      return jsonOut_({
-        ok: true,
-        version: SHIKI_VERSION,
-        sheetName: sheet.getName(),
-        spreadsheetUrl: sheetUrl,
-        rowCount: Math.max(0, sheet.getLastRow() - 1),
-        headers: headers,
-        migrated: ctx.migrated
-      });
-    }
-
-    var rows = sheet.getDataRange().getValues();
-
-    if (action === "bulk_delete") {
-      var idSet = {};
-      var ids = Array.isArray(data.ids) ? data.ids : [];
-      for (var k = 0; k < ids.length; k++) idSet[String(ids[k]).trim()] = true;
-      var deleted = 0;
-      for (var r = rows.length - 1; r >= 1; r--) {
-        if (idSet[String(rows[r][0]).trim()]) {
-          sheet.deleteRow(r + 1);
-          deleted++;
-        }
-      }
-      return jsonOut_({ ok: true, action: "bulk_delete", deleted: deleted, spreadsheetUrl: sheetUrl });
-    }
-
-    if (action === "sync_all") {
-      var itemsList = Array.isArray(data.items) ? data.items : [];
-      var existingRowMap = {};
-      for (var m = 1; m < rows.length; m++) {
-        var existingId = String(rows[m][0] || "").trim();
-        if (existingId) existingRowMap[existingId] = m + 1;
-      }
-      var appendedRows = [];
-      var updatedCount = 0;
-      for (var p = 0; p < itemsList.length; p++) {
-        var built = buildRowFromData_(itemsList[p], null);
-        if (!built.item) continue;
-        var rowNum = existingRowMap[built.id];
-        if (rowNum) {
-          var prevCreated = rows[rowNum - 1][7];
-          var builtUpd = buildRowFromData_(itemsList[p], prevCreated);
-          writeRowsSafe_(sheet, rowNum, [builtUpd.rowValues]);
-          updatedCount++;
-        } else {
-          appendedRows.push(built.rowValues);
-        }
-      }
-      if (appendedRows.length > 0) {
-        var startRow = sheet.getLastRow() + 1;
-        writeRowsSafe_(sheet, startRow, appendedRows);
-      }
-      applySheetStyling_(sheet);
-      return jsonOut_({
-        ok: true,
-        action: "sync_all",
-        added: appendedRows.length,
-        updated: updatedCount,
-        spreadsheetUrl: sheetUrl
-      });
-    }
-
-    var builtSingle = buildRowFromData_(data, null);
-    var targetRow = findRowById_(rows, builtSingle.id, action === "add" ? "" : builtSingle.item);
-
-    if (action === "delete") {
-      if (targetRow > 0) sheet.deleteRow(targetRow);
-      return jsonOut_({ ok: true, action: "delete", id: builtSingle.id, spreadsheetUrl: sheetUrl });
-    }
-
-    if (action === "update") {
-      if (targetRow > 0) {
-        var existingCreated = rows[targetRow - 1][7];
-        var builtUpdate = buildRowFromData_(data, existingCreated);
-        writeRowsSafe_(sheet, targetRow, [builtUpdate.rowValues]);
-        return jsonOut_({ ok: true, action: "update", id: builtUpdate.id, row: targetRow, saved: builtUpdate, spreadsheetUrl: sheetUrl });
-      } else if (builtSingle.item) {
-        var newRowIdx = sheet.getLastRow() + 1;
-        writeRowsSafe_(sheet, newRowIdx, [builtSingle.rowValues]);
-        return jsonOut_({ ok: true, action: "update", id: builtSingle.id, row: newRowIdx, saved: builtSingle, spreadsheetUrl: sheetUrl });
-      }
-      return jsonOut_({ ok: true, action: "update", id: builtSingle.id, spreadsheetUrl: sheetUrl });
-    }
-
-    // action === "add"（同一IDが存在すれば上書き、なければ末尾追記）
-    if (!builtSingle.item) {
-      return jsonOut_({ ok: false, error: "品目が空です", spreadsheetUrl: sheetUrl });
-    }
-    var writtenRow = targetRow;
-    if (targetRow > 0) {
-      writeRowsSafe_(sheet, targetRow, [builtSingle.rowValues]);
-    } else {
-      writtenRow = sheet.getLastRow() + 1;
-      writeRowsSafe_(sheet, writtenRow, [builtSingle.rowValues]);
-    }
-    return jsonOut_({ ok: true, action: "add", id: builtSingle.id, row: writtenRow, saved: builtSingle, spreadsheetUrl: sheetUrl });
-  } catch (err) {
-    return jsonOut_({ ok: false, error: String(err) });
-  } finally {
-    try { lock.releaseLock(); } catch (e2) {}
-  }
-}
-
-function doGet(e) {
-  try {
-    var ctx = getTargetSheet_();
-    var sheet = ctx.sheet;
-    var sheetUrl = ctx.ss.getUrl();
-    var rows = sheet.getDataRange().getValues();
-    var items = [];
-    for (var i = 1; i < rows.length; i++) {
-      var text = String(rows[i][1] || "").trim();
-      if (!text) continue;
-      var rowId = String(rows[i][0] || "").trim();
-      if (!rowId) {
-        rowId = "sheet_" + Utilities.getUuid().slice(0, 12);
-        sheet.getRange(i + 1, 1).setValue(rowId);
-      }
-      var qtyStr = normalizeQty_(rows[i][2]);
-      var noteStr = String(rows[i][3] || "").trim();
-      var dueStr = formatDueDate_(rows[i][4], rows[i][7]);
-      var authorStr = String(rows[i][5] || "").trim();
-      var st = String(rows[i][6] || "").trim();
-      var isCompleted = (st === "買物済" || st === "購入済" || st === "完了" || st === "TRUE" || st === "true");
-      var hasCreated = Boolean(rows[i][7]);
-      var createdStr = formatJstTimestamp_(rows[i][7] || rows[i][8]);
-      var updatedStr = formatJstTimestamp_(rows[i][8] || rows[i][7]);
-      // シート上で直接手入力された行の作成日時も初回のみ補完して並び順を安定化
-      if (!hasCreated) {
-        sheet.getRange(i + 1, 8, 1, 2).setNumberFormat("@").setValues([[createdStr, updatedStr]]);
-      }
-      items.push({
-        id: rowId,
-        text: text,
-        item: text,
-        quantity: qtyStr,
-        qty: qtyStr,
-        note: noteStr,
-        memo: noteStr,
-        dueDate: dueStr,
-        due: dueStr || "指定なし",
-        author: authorStr,
-        status: isCompleted ? "買物済" : "未購入",
-        completed: isCompleted,
-        createdAt: createdStr,
-        updatedAt: updatedStr
-      });
-    }
-    return jsonOut_({
-      ok: true,
-      version: SHIKI_VERSION,
-      sheetName: sheet.getName(),
-      spreadsheetUrl: sheetUrl,
-      migrated: ctx.migrated,
-      items: items
-    });
-  } catch (err) {
-    return jsonOut_({ ok: false, error: String(err) });
-  }
-}`;
-
-    /**
-     * =====================================================================
-     * イベントリスナー初期化
-     * =====================================================================
-     */
-    function bindEvents() {
-      // フォーム送信（買い物リストへ追加）
-      document.getElementById("add-item-form").addEventListener("submit", handleAddItem);
-
-      // 買いたいもの・数量・備考入力クリア＆重複買いチェック
-      const itemInput = document.getElementById("item-input");
-      const qtyInput = document.getElementById("qty-input");
-      const noteInput = document.getElementById("note-input");
-      itemInput.addEventListener("input", () => {
-        toggleClearInputBtn();
-        checkDuplicateItemWarning();
-      });
-      qtyInput.addEventListener("change", toggleClearInputBtn);
-      noteInput.addEventListener("input", toggleClearInputBtn);
-      document.getElementById("clear-input-btn").addEventListener("click", () => {
-        itemInput.value = "";
-        qtyInput.value = "";
-        noteInput.value = "";
-        toggleClearInputBtn();
-        checkDuplicateItemWarning();
-        itemInput.focus();
-      });
-
-      // 期限モード切替＆日付選択の即時反映
-      document.querySelectorAll(".due-mode-btn").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          state.selectedDueMode = btn.getAttribute("data-due-mode");
-          updateDueButtonsUI();
-        });
-      });
-      const customDateInput = document.getElementById("custom-date-input");
-      customDateInput.addEventListener("input", updateDueButtonsUI);
-      customDateInput.addEventListener("change", updateDueButtonsUI);
-
-      // 入力者切替（選んだ入力者を端末ごとに記憶）
-      document.getElementById("author-btn-0").addEventListener("click", async () => {
-        state.selectedAuthorIdx = 0;
-        state.config.selectedAuthorIdx = 0;
-        updateAuthorButtonsUI();
-        await persistConfig();
-      });
-      document.getElementById("author-btn-1").addEventListener("click", async () => {
-        state.selectedAuthorIdx = 1;
-        state.config.selectedAuthorIdx = 1;
-        updateAuthorButtonsUI();
-        await persistConfig();
-      });
-
-      // 入力者名編集モーダル
-      document.getElementById("edit-authors-btn").addEventListener("click", () => {
-        document.getElementById("author-name-0").value = state.config.authors[0] || "自分";
-        document.getElementById("author-name-1").value = state.config.authors[1] || "パートナー";
-        document.getElementById("authors-modal").classList.remove("hidden");
-      });
-      document.getElementById("close-authors-modal-btn").addEventListener("click", () => {
-        document.getElementById("authors-modal").classList.add("hidden");
-      });
-      document.getElementById("cancel-authors-modal-btn").addEventListener("click", () => {
-        document.getElementById("authors-modal").classList.add("hidden");
-      });
-      // タブ切替＆フィルター切替
-      document.getElementById("nav-tab-input").addEventListener("click", () => switchTab("input"));
-      document.getElementById("nav-tab-list").addEventListener("click", () => switchTab("list"));
-      document.getElementById("recent-to-list-btn").addEventListener("click", () => switchTab("list"));
-      document.querySelectorAll(".filter-btn").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          state.filterStatus = btn.getAttribute("data-filter");
-          renderShoppingList();
-        });
-      });
-
-      // 検索＆並び替え
-      const searchInput = document.getElementById("list-search-input");
-      const searchClearBtn = document.getElementById("list-search-clear-btn");
-      searchInput.addEventListener("input", (e) => {
-        state.searchQuery = e.target.value.trim();
-        if (state.searchQuery.length > 0) searchClearBtn.classList.remove("hidden");
-        else searchClearBtn.classList.add("hidden");
-        renderShoppingList();
-      });
-      searchClearBtn.addEventListener("click", () => {
-        searchInput.value = "";
-        state.searchQuery = "";
-        searchClearBtn.classList.add("hidden");
-        renderShoppingList();
-        searchInput.focus();
-      });
-      document.getElementById("list-sort-select").addEventListener("change", (e) => {
-        state.sortBy = e.target.value;
-        renderShoppingList();
-      });
-
-      // リスト操作ボタン
-      document.getElementById("copy-list-btn").addEventListener("click", handleCopyListText);
-      document.getElementById("list-sync-btn").addEventListener("click", () => syncFromGAS({ silent: false }));
-      document.getElementById("clear-completed-btn").addEventListener("click", handleClearCompleted);
-      document.getElementById("empty-go-input-btn").addEventListener("click", () => {
-        switchTab("input");
-        setTimeout(() => document.getElementById("item-input").focus(), 60);
-      });
-      document.getElementById("load-sample-btn").addEventListener("click", async () => {
-        state.items = createSampleItems();
-        await persistItems();
-        renderAllViews();
-        showToast("サンプルデータを7件追加しました");
-      });
-
-      // 四季テーマ切替
-      document.getElementById("theme-toggle-btn").addEventListener("click", async () => {
-        const idx = THEME_CYCLE.indexOf(state.config.theme);
-        state.config.theme = THEME_CYCLE[(idx + 1) % THEME_CYCLE.length];
-        await persistConfig();
-        applyTheme();
-      });
-
-      // ロゴ3回タップで管理モーダルを起動
-      document.getElementById("logo-trigger").addEventListener("click", () => {
-        state.logoTapCount++;
-        if (state.logoTapTimer) clearTimeout(state.logoTapTimer);
-        if (state.logoTapCount >= 3) {
-          state.logoTapCount = 0;
-          openAdminModal();
-        } else {
-          state.logoTapTimer = setTimeout(() => {
-            state.logoTapCount = 0;
-          }, 1200);
-        }
-      });
-
-      // 編集モーダル
-      document.getElementById("edit-item-form").addEventListener("submit", handleSaveEditItem);
-      document.getElementById("close-edit-modal-btn").addEventListener("click", closeEditItemModal);
-      document.getElementById("cancel-edit-modal-btn").addEventListener("click", closeEditItemModal);
-      document.getElementById("edit-clear-due-btn").addEventListener("click", () => {
-        document.getElementById("edit-item-due").value = "";
-      });
-
-      // 確認モーダル
-      document.getElementById("confirm-modal-ok").addEventListener("click", () => closeConfirmModal(true));
-      document.getElementById("confirm-modal-cancel").addEventListener("click", () => closeConfirmModal(false));
-
-      // 管理モーダル
-      document.getElementById("close-admin-modal-btn").addEventListener("click", closeAdminModal);
-
-      // 背景タップ＆Escapeキーで開いているモーダルを閉じる
-      const bindBackdropClose = (id, closer) => {
-        const el = document.getElementById(id);
-        if (!el) return;
-        el.addEventListener("click", (ev) => {
-          if (ev.target === el) closer();
-        });
-      };
-      bindBackdropClose("edit-item-modal", closeEditItemModal);
-      bindBackdropClose("authors-modal", () => document.getElementById("authors-modal").classList.add("hidden"));
-      bindBackdropClose("confirm-modal", () => closeConfirmModal(false));
-      bindBackdropClose("admin-modal", closeAdminModal);
-
-      document.addEventListener("keydown", (ev) => {
-        if (ev.key !== "Escape") return;
-        if (!document.getElementById("confirm-modal").classList.contains("hidden")) {
-          closeConfirmModal(false);
-        } else if (!document.getElementById("edit-item-modal").classList.contains("hidden")) {
-          closeEditItemModal();
-        } else if (!document.getElementById("authors-modal").classList.contains("hidden")) {
-          document.getElementById("authors-modal").classList.add("hidden");
-        } else if (!document.getElementById("admin-modal").classList.contains("hidden")) {
-          closeAdminModal();
-        }
-      });
-
-      document.getElementById("save-admin-btn").addEventListener("click", handleSaveAdminConfig);
-      document.getElementById("test-gas-btn").addEventListener("click", handleTestAndSyncGas);
-      document.getElementById("verify-transfer-btn").addEventListener("click", handleVerifyTransferToSheet);
-      document.getElementById("push-all-to-sheet-btn").addEventListener("click", () => pushAllItemsToGAS({ silent: false }));
-      document.getElementById("retry-pending-btn").addEventListener("click", async () => {
-        const res = await flushPendingOps();
-        renderAllViews();
-        showToast(res.flushed > 0 ? `${res.flushed}件を再送信しました` : "再送信できませんでした");
-      });
-      document.getElementById("copy-share-url-btn").addEventListener("click", handleCopyShareUrl);
-      document.getElementById("export-fixed-html-btn").addEventListener("click", handleExportFixedHtml);
-      document.getElementById("copy-gas-code-btn").addEventListener("click", () => {
-        const ok = copyTextSafely(GAS_TEMPLATE_SOURCE);
-        showToast(ok ? "GASコードをコピーしました" : "コピーできませんでした");
-      });
-
-      // オンライン復帰時に未送信キューを自動消化
-      window.addEventListener("online", () => {
-        if (state.config.gasUrl && state.pendingOps.length > 0) {
-          flushPendingOps().then((res) => {
-            if (res.flushed > 0) {
-              renderAllViews();
-              showToast(`未送信の${res.flushed}件をスプレッドシートへ反映しました`);
-            }
-          });
-        }
-      });
-    }
-
-    /**
-     * =====================================================================
-     * 初期化エントリーポイント
-     * =====================================================================
-     */
-    let initialized = false;
-    async function initApp() {
-      if (initialized) return;
-      initialized = true;
-
-      try {
-        document.getElementById("gas-template-code").textContent = GAS_TEMPLATE_SOURCE;
-        bindEvents();
-        await loadPersistedState();
-        applyTheme();
-        renderAllViews();
-
-        // スプレッドシート連携済みの場合はバックグラウンド同期
-        if (state.config.gasUrl) {
-          syncFromGAS({ silent: true });
-        }
-      } catch (err) {
-        console.error("Shiki init error:", err);
-        showToast("初期化中に一部エラーが発生しましたが続行します");
-      }
-    }
-
-    if (document.readyState === "loading") {
-      document.addEventListener("DOMContentLoaded", initApp);
-    } else {
-      initApp();
-    }
-  </script>
+  <script src="js/app.js"></script>
 </body>
 </html>

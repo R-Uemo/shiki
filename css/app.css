@@ -1,0 +1,120 @@
+/* Shiki 独自の見た目（tailwind.css のあとに読む） */
+:root {
+  --bg-from: #fff5f7;
+  --bg-via: #ffffff;
+  --bg-to: #fdf2f8;
+  --accent: #e11d48;
+  --accent-end: #fb7185;
+  --accent-soft: #ffe4e6;
+  --accent-border: #fecdd3;
+  --accent-text: #be123c;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  /* 端末の文字を使う（ネットからフォントを読まないので、圏外でも同じ見た目で速く出る） */
+  font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", "Meiryo", sans-serif;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+}
+
+body {
+  background: linear-gradient(155deg, var(--bg-from) 0%, var(--bg-via) 52%, var(--bg-to) 100%);
+  color: #1e293b;
+}
+
+/* 小窓を開いている間は後ろの画面をスクロールさせない */
+body.modal-open {
+  overflow: hidden;
+}
+
+/* 四季の浮遊モチーフ */
+@keyframes shikiFloat {
+  0% { transform: translate3d(0, -10vh, 0) rotate(0deg); opacity: 0; }
+  12% { opacity: var(--p-opacity, 0.55); }
+  85% { opacity: var(--p-opacity, 0.55); }
+  100% { transform: translate3d(var(--p-drift, 32px), 108vh, 0) rotate(var(--p-rot, 240deg)); opacity: 0; }
+}
+
+.shiki-particle {
+  position: fixed;
+  top: -8vh;
+  pointer-events: none;
+  user-select: none;
+  will-change: transform, opacity;
+  animation-name: shikiFloat;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+/* 端末で「視差効果を減らす」「アニメーションを減らす」にしている人には動かさない */
+@media (prefers-reduced-motion: reduce) {
+  .shiki-particle { display: none; }
+  * { scroll-behavior: auto !important; }
+}
+
+/* アクセント色のボタン */
+.btn-accent {
+  background-color: var(--accent);
+  color: #ffffff;
+}
+.btn-accent:hover { filter: brightness(0.95); }
+.btn-accent:active { transform: scale(0.985); }
+
+/* 選択中・未選択のチップ */
+.chip-active {
+  background-color: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+  font-weight: 700;
+  box-shadow: 0 4px 12px -2px rgba(15, 23, 42, 0.16), 0 0 0 3px var(--accent-soft);
+}
+.chip-inactive {
+  background-color: #ffffff;
+  border-color: #e2e8f0;
+  color: #334155;
+}
+.chip-inactive:hover {
+  background-color: #f8fafc;
+  border-color: #cbd5e1;
+}
+
+.nav-active { color: var(--accent); }
+
+/* 四角いアイコンボタン（指で押しやすい 44px） */
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 1rem;
+  color: #475569;
+  transition: background-color 0.15s;
+}
+.icon-btn.hidden { display: none; }
+.icon-btn:hover { background-color: #f1f5f9; }
+.icon-btn:active { transform: scale(0.95); }
+
+/* 入力欄のフォーカス */
+.shiki-field:focus {
+  outline: none;
+  border-color: var(--accent-border);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+/* キーボードで操作したときの枠 */
+button:focus-visible, a:focus-visible, summary:focus-visible, [role="button"]:focus-visible {
+  outline: 3px solid var(--accent-border);
+  outline-offset: 2px;
+}
+
+.shiki-checkbox { accent-color: var(--accent); }
+
+summary::-webkit-details-marker { display: none; }
+
+/* Safe Area 対応 */
+.pb-safe-nav { padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px)); }
+.bottom-nav-safe { padding-bottom: env(safe-area-inset-bottom, 0px); }

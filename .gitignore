@@ -1,0 +1,3 @@
+tests/_run.html
+tests/_shot*.html
+__pycache__/
