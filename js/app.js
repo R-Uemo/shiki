@@ -5,8 +5,15 @@
  * 画面：index.html ／ 見た目：css/ ／ シート側：gas/Code.gs ／ 圏外用：sw.js
  * ===================================================================== */
 
-const APP_VERSION = "3.0.0";
+const APP_VERSION = "3.0.1";
 const GAS_EXPECTED_VERSION = "2.7";
+
+/**
+ * 家族の★買い物リストにつながる GAS（2026-12-20 に埋め込み）。
+ * 端末ごとに覚えた URL は、iPhone の Safari が 7 日ほど使わないと消したり、ブラウザが違うと別になったりする。
+ * URL が消えた端末は黙って「端末内だけ」に保存してしまい、ほかの端末に届かなかったため、URL が無いときはこれを使う。
+ */
+const DEFAULT_GAS_URL = "https://script.google.com/macros/s/AKfycbzipu31IafQh6aWTHOWSuaEkUvdiy53bP_WnM_YnMn618iSOMy4DSeWaCmlKCwubpPG/exec";
 
 const STORAGE_KEYS = {
   config: "shiki_config_v2",
@@ -373,6 +380,7 @@ async function loadPersistedState() {
     ...(lsConfig || {}),
     ...(fromUrl || {})
   };
+  if (!String(merged.gasUrl || "").trim()) merged.gasUrl = DEFAULT_GAS_URL;
   if (!Array.isArray(merged.authors) || merged.authors.length < 2) merged.authors = ["自分", "パートナー"];
   if (!THEME_KEYS.includes(merged.theme)) merged.theme = "auto";
   merged.motion = merged.motion !== false;
@@ -1017,7 +1025,10 @@ function updateSyncStatusIndicator() {
       ? `連携設定済み（未送信の変更が ${pendingCount} 件あります）`
       : "Google スプレッドシートと双方向に連携中";
   } else {
-    badge.classList.add("hidden");
+    // 未連携は目立たせる（入れた品物がほかの端末に届かないことに気づけるように。2026-12-20）
+    badge.className = "inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold border bg-rose-50 text-rose-800 border-rose-200";
+    dot.className = "w-1.5 h-1.5 rounded-full bg-rose-600";
+    $("sync-badge-text").textContent = "未連携（この端末だけ）";
     $("list-sync-btn").classList.add("hidden");
     $("admin-sync-status").textContent = "未連携（端末内保存モードで動作中）";
   }
@@ -2085,6 +2096,10 @@ async function initApp() {
   try {
     bindEvents();
     await loadPersistedState();
+    // 保存した設定・品物をブラウザに消されにくくする（対応していない端末では何もしない）
+    try {
+      if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+    } catch (_) {}
     applyTheme();
     setQty("qty-input", 0);
     renderAllViews();

@@ -1,6 +1,6 @@
 /* Shiki の Service Worker：一度開いた画面を端末に控え、圏外でも開けるようにする。
  * 新しい版を出したら CACHE_NAME の番号を上げる。 */
-const CACHE_NAME = "shiki-v3.0.0";
+const CACHE_NAME = "shiki-v3.0.1";
 const APP_SHELL = [
   "./",
   "./index.html",
